@@ -1,14 +1,19 @@
 @echo off
 rem ---------------------------------------------------------------
-rem  TAPIA - lanzador para Windows
-rem  Arranca el servidor y abre la aplicacion en el navegador.
-rem  Cierra esta ventana para detener TAPIA.
+rem  TAPIA - arranque en modo visible
+rem
+rem  Para el uso diario, usa el acceso directo del escritorio: abre
+rem  TAPIA en su propia ventana y sin consola. Crealo una vez con
+rem  scripts\crear_acceso_directo.ps1
+rem
+rem  Este fichero hace lo mismo pero dejando los mensajes a la vista,
+rem  que es lo que hace falta cuando algo no arranca.
 rem ---------------------------------------------------------------
 
 cd /d "%~dp0.."
 title TAPIA
 
-where python >/dev/null 2>nul
+where python >nul 2>nul
 if errorlevel 1 (
     echo.
     echo No se encuentra Python en este equipo.
@@ -18,7 +23,7 @@ if errorlevel 1 (
     exit /b 1
 )
 
-python -c "import streamlit" >/dev/null 2>nul
+python -c "import streamlit" >nul 2>nul
 if errorlevel 1 (
     echo.
     echo Faltan las dependencias. Instalalas con:
@@ -29,15 +34,11 @@ if errorlevel 1 (
 )
 
 echo.
-echo   TAPIA se esta iniciando...
-echo   El navegador se abrira solo en unos segundos.
-echo.
-echo   NO CIERRES ESTA VENTANA mientras uses la aplicacion.
+echo   Iniciando TAPIA...
+echo   Se abrira en su propia ventana. Cierrala para detener el servidor.
 echo.
 
-rem --server.headless=false hace que Streamlit abra el navegador
-rem (config.yaml del proyecto lo deja en true para el despliegue)
-python -m streamlit run streamlit_app.py --server.headless=false
+python scripts\tapia_app.py
 
 if errorlevel 1 (
     echo.
