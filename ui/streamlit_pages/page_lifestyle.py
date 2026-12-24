@@ -21,6 +21,7 @@ from ...auth.auth import has_permission
 from ...compliance.audit import Action, log
 from ...core.anthropometry import compute_bmi, bmi_category, waist_risk_category
 from ...core.lifestyle import build_lifestyle_plan, render_plan_text
+from ...core.triage import URGENCY_LABELS
 from ...core.wearable import filter_by_days, summarize
 from ...db import database as db
 from ..session import init
@@ -83,7 +84,7 @@ def _show_plan(plan) -> None:
 
     if plan.medical_clearance:
         st.error(
-            "Este paciente requiere **autorizacion medica** antes de iniciar el "
+            "Este paciente requiere **autorización médica** antes de iniciar el "
             "programa de ejercicio. Hasta entonces el plan se limita a actividad ligera."
         )
 
@@ -93,23 +94,23 @@ def _show_plan(plan) -> None:
               en.objective_label, delta_color="off")
     c3.metric("Ejercicio objetivo", f"{e.weekly_min_target} min/sem",
               f"inicio: {e.weekly_min_start} min/sem", delta_color="off")
-    c4.metric("Pasos objetivo", f"{e.steps_goal}/dia",
+    c4.metric("Pasos objetivo", f"{e.steps_goal}/día",
               f"actual: {e.baseline_steps}" if e.baseline_steps is not None else "sin wearable",
               delta_color="off")
 
     tab1, tab2, tab3, tab4 = st.tabs(
-        ["Alimentacion", "Ejercicio", "Seguridad y objetivos", "Informe completo"]
+        ["Alimentación", "Ejercicio", "Seguridad y objetivos", "Informe completo"]
     )
 
     with tab1:
         st.markdown(f"**Patron:** {n.pattern}")
         m1, m2, m3, m4 = st.columns(4)
-        m1.metric("Proteina", f"{n.protein_g} g" if n.protein_g else "N/D")
+        m1.metric("Proteína", f"{n.protein_g} g" if n.protein_g else "N/D")
         m2.metric("Hidratos", f"{n.carbs_g} g" if n.carbs_g else "N/D")
         m3.metric("Grasas",   f"{n.fat_g} g"   if n.fat_g   else "N/D")
         m4.metric("Fibra",    f"{n.fiber_g} g")
         st.caption(
-            f"Agua: {n.water_ml} ml/dia | Sal: maximo {n.salt_g_max:.0f} g/dia"
+            f"Agua: {n.water_ml} ml/día | Sal: máximo {n.salt_g_max:.0f} g/día"
             + (f" | {n.protein_note}" if n.protein_note else "")
         )
 
@@ -127,29 +128,29 @@ def _show_plan(plan) -> None:
             for f in n.limit:
                 st.markdown(f"- {f}")
 
-        st.markdown("**Ejemplo de dia**")
+        st.markdown("**Ejemplo de día**")
         for meal, content in n.sample_day:
             st.markdown(f"- **{meal}:** {content}")
 
-        st.markdown("**Habitos**")
+        st.markdown("**Hábitos**")
         for h in n.habits:
             st.markdown(f"- {h}")
 
     with tab2:
         st.markdown(
             f"**Punto de partida:** {e.baseline_weekly_min} min/semana"
-            + (f" y {e.baseline_steps} pasos/dia" if e.baseline_steps is not None else "")
+            + (f" y {e.baseline_steps} pasos/día" if e.baseline_steps is not None else "")
         )
         st.markdown(f"**Intensidad:** {e.intensity}")
         st.markdown(
             f"**Inicio:** {e.weekly_min_start} min/semana en {e.sessions_per_week} "
-            f"sesiones de {e.minutes_per_session} min | **Fuerza:** {e.strength_sessions} dias/semana"
-            + (f" | **Equilibrio:** {e.balance_sessions} dias/semana" if e.balance_sessions else "")
+            f"sesiones de {e.minutes_per_session} min | **Fuerza:** {e.strength_sessions} días/semana"
+            + (f" | **Equilibrio:** {e.balance_sessions} días/semana" if e.balance_sessions else "")
         )
 
         st.markdown("**Semana tipo**")
-        st.table({"Dia": [d for d, _ in e.weekly_schedule],
-                  "Sesion": [t for _, t in e.weekly_schedule]})
+        st.table({"Día": [d for d, _ in e.weekly_schedule],
+                  "Sesión": [t for _, t in e.weekly_schedule]})
 
         st.markdown("**Progresion**")
         for p in e.progression:
@@ -201,7 +202,7 @@ def _downloads(text: str, patient_name: str, suffix: str = "plan") -> None:
                 tmp_path, text,
                 patient_name=patient_name or "Paciente",
                 show_urgency=False,
-                section_title="Plan de alimentacion y ejercicio",
+                section_title="Plan de alimentación y ejercicio",
             )
             with open(tmp_path, "rb") as f:
                 st.download_button(
@@ -220,11 +221,7 @@ def run() -> None:
     init()
     db.init_db()
 
-    header = st.session_state.get("page_header")
-    if header:
-        header("Plan de alimentacion y ejercicio")
-    else:
-        st.title("Plan de alimentacion y ejercicio")
+    st.title("Plan de alimentación y ejercicio")
 
     role = st.session_state.get("role", "consultor")
     if not has_permission(role, "lifestyle"):
@@ -232,9 +229,9 @@ def run() -> None:
         return
 
     st.caption(
-        "Calcula un plan nutricional y de ejercicio a partir de la antropometria, "
-        "el wearable y los analisis del paciente, siguiendo las directrices de la OMS. "
-        "Es orientativo y no sustituye la valoracion medica ni la de un dietista-nutricionista."
+        "Calcula un plan nutricional y de ejercicio a partir de la antropometría, "
+        "el wearable y los análisis del paciente, siguiendo las directrices de la OMS. "
+        "Es orientativo y no sustituye la valoración médica ni la de un dietista-nutricionista."
     )
 
     patients = db.list_patients()
@@ -242,7 +239,7 @@ def run() -> None:
         st.info("No hay pacientes registrados. Ejecuta al menos un triaje primero.")
         return
 
-    options = {f"{p['name']} ({p['age']} anos, {p['sex']})": p for p in patients}
+    options = {f"{p['name']} ({p['age']} años, {p['sex']})": p for p in patients}
     selected = st.selectbox("Selecciona un paciente", list(options.keys()))
     patient = options[selected]
     patient_id = patient["id"]
@@ -253,10 +250,37 @@ def run() -> None:
     triages = db.get_by_patient(patient_id)
     last_bucket = triages[0].final_bucket if triages else "2_semanas"
 
+    # Una cifra sin contexto no dice nada: se acompana del rango de fechas y
+    # de si los datos alcanzan para calcular medias de 30 dias.
+    n_labs = len(db.get_lab_results(patient_id))
+    historial = db.get_wearable_history(patient_id)
+    rango = ""
+    if historial:
+        rango = f"{historial[0]['fecha']} a {historial[-1]['fecha']}"
+
     c1, c2, c3 = st.columns(3)
-    c1.metric("Dias de wearable", total_days)
-    c2.metric("Analisis clinicos", len(db.get_lab_results(patient_id)))
-    c3.metric("Ultimo triaje", last_bucket.replace("_", " ") if triages else "sin triajes")
+    c1.metric(
+        "Días de wearable", total_days,
+        rango or "sin datos", delta_color="off",
+    )
+    c2.metric(
+        "Análisis clínicos", n_labs,
+        "ninguno cargado" if not n_labs else "el más reciente se usa en el plan",
+        delta_color="off",
+    )
+    if triages:
+        c3.metric(
+            "Último triaje", URGENCY_LABELS.get(last_bucket, last_bucket),
+            triages[0].created_at[:10], delta_color="off",
+        )
+    else:
+        c3.metric("Último triaje", "—", "aún sin triajes", delta_color="off")
+
+    if total_days and total_days < 30:
+        st.caption(
+            f"Con {total_days} días de wearable las medias de 30 días son "
+            "parciales; el plan se calcula igualmente."
+        )
 
     st.divider()
 
@@ -267,33 +291,33 @@ def run() -> None:
         c1, c2 = st.columns(2)
         with c1:
             diet_style = st.text_input(
-                "Estilo de alimentacion",
-                placeholder="mediterranea, vegetariana, vegana, sin gluten...",
+                "Estilo de alimentación",
+                placeholder="mediterránea, vegetariana, vegana, sin gluten...",
             )
             allergies = st.text_input(
                 "Alergias o intolerancias",
-                placeholder="lactosa, frutos secos... (vacio si ninguna)",
+                placeholder="lactosa, frutos secos... (vacío si ninguna)",
             )
         with c2:
             chronic = st.text_input(
-                "Enfermedades cronicas o limitaciones",
-                placeholder="hipertension, diabetes, artrosis de rodilla...",
+                "Enfermedades crónicas o limitaciones",
+                placeholder="hipertensión, diabetes, artrosis de rodilla...",
             )
             preferences = st.text_input(
                 "Gustos y disponibilidad",
-                placeholder="no le gusta el pescado, cocina poco, gimnasio 3 dias...",
+                placeholder="no le gusta el pescado, cocina poco, gimnasio 3 días...",
             )
 
         c3, c4 = st.columns(2)
         with c3:
             ex_days = st.number_input(
-                "Dias de ejercicio por semana (si no hay wearable)",
+                "Días de ejercicio por semana (si no hay wearable)",
                 min_value=0, max_value=7, value=0, step=1,
             )
         with c4:
             use_ai = st.checkbox(
                 "Redactar el plan para el paciente con IA", value=False,
-                help="El calculo lo hace siempre TAPIA. La IA solo lo redacta de forma cercana.",
+                help="El cálculo lo hace siempre TAPIA. La IA solo lo redacta de forma cercana.",
             )
 
         submitted = st.form_submit_button(
@@ -406,6 +430,6 @@ def _show_history(patient_id: int) -> None:
             )
             st.markdown(f"**{title}**")
             if p.get("clearance"):
-                st.caption("Requeria autorizacion medica previa.")
+                st.caption("Requería autorización médica previa.")
             st.code(p["plan_text"][:1500] + ("..." if len(p["plan_text"]) > 1500 else ""),
                     language=None)

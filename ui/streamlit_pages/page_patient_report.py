@@ -28,11 +28,7 @@ except Exception:
 def run() -> None:
     init()
 
-    header = st.session_state.get("page_header")
-    if header:
-        header("Informe clinico integral")
-    else:
-        st.title("Informe clinico integral")
+    st.title("Informe clínico integral")
 
     role = st.session_state.get("role", "consultor")
     if not has_permission(role, "patients"):
@@ -41,7 +37,7 @@ def run() -> None:
 
     st.caption(
         "Este informe usa inteligencia artificial para generar una vision global "
-        "del estado de salud del paciente. No sustituye la valoracion clinica."
+        "del estado de salud del paciente. No sustituye la valoración clínica."
     )
 
     # ---------------------------------------------------------------------------
@@ -53,7 +49,7 @@ def run() -> None:
         return
 
     patient_options = {
-        f"{p['name']} ({p['age']} anos, {p['sex']})": p
+        f"{p['name']} ({p['age']} años, {p['sex']})": p
         for p in patients
     }
     selected_label = st.selectbox("Selecciona un paciente", list(patient_options.keys()))
@@ -69,8 +65,8 @@ def run() -> None:
                 for t in get_by_patient(patient_id)]
 
     col1, col2, col3 = st.columns(3)
-    col1.metric("Dias de wearable",  len(wearable))
-    col2.metric("Analisis clinicos", len(labs))
+    col1.metric("Días de wearable",  len(wearable))
+    col2.metric("Análisis clínicos", len(labs))
     col3.metric("Triajes previos",   len(triages))
 
     if len(wearable) == 0 and len(labs) == 0 and len(triages) == 0:
@@ -86,7 +82,7 @@ def run() -> None:
     st.divider()
     with st.expander("Opciones del informe", expanded=False):
         include_wearable = st.checkbox("Incluir datos del wearable", value=True)
-        include_labs     = st.checkbox("Incluir analisis clinicos",  value=True)
+        include_labs     = st.checkbox("Incluir análisis clínicos",  value=True)
         include_triages  = st.checkbox("Incluir historial de triajes", value=True)
 
     # ---------------------------------------------------------------------------
@@ -148,7 +144,7 @@ def run() -> None:
                             patient_age=patient.get("age", 0),
                             patient_sex=patient.get("sex", ""),
                             show_urgency=False,
-                            section_title="Informe clinico integral",
+                            section_title="Informe clínico integral",
                         )
                         with open(tmp_path, "rb") as f:
                             pdf_bytes = f.read()

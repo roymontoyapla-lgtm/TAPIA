@@ -10,20 +10,16 @@ from ..session import init
 
 def run() -> None:
     init()
-    header = st.session_state.get("page_header")
-    if header:
-        header("Acerca de TAPIA")
-    else:
-        st.title("Acerca de TAPIA")
+    st.title("Acerca de TAPIA")
 
     st.markdown(f"""
     **TAPIA** *(Triaje Automatizado Por IA)* es una herramienta orientativa de triaje
-    en atencion primaria que combina datos de wearables, un cuestionario clinico
-    y un modelo de lenguaje para priorizar citas medicas.
+    en atención primaria que combina datos de wearables, un cuestionario clínico
+    y un modelo de lenguaje para priorizar citas médicas.
 
     | | |
     |---|---|
-    | **Version** | `{cfg.app.version}` |
+    | **Versión** | `{cfg.app.version}` |
     | **Proveedor IA activo** | `{cfg.ai.provider}` |
     | **Modelo OpenAI** | `{", ".join(cfg.ai.openai_models)}` |
     | **Modelo Anthropic** | `{cfg.ai.anthropic_model}` |
@@ -31,29 +27,29 @@ def run() -> None:
 
     ---
     Aviso legal: Este informe es meramente orientativo y no sustituye
-    la valoracion clinica de un profesional sanitario.
+    la valoración clínica de un profesional sanitario.
     """)
 
-    with st.expander("Umbrales clinicos activos (config.yaml)"):
+    with st.expander("Umbrales clínicos activos (config.yaml)"):
         thr = cfg.thresholds
         urg = cfg.urgency
         c1, c2, c3 = st.columns(3)
         with c1:
-            st.markdown("**Sueno**")
+            st.markdown("**Sueño**")
             st.markdown(f"- Horas minimas: `{thr.sleep.low_hours}h`")
-            st.markdown(f"- Dias/mes flag AP: `{thr.sleep.low_days_month_ap}`")
-            st.markdown(f"- Dias/mes urgente: `{thr.sleep.low_days_month_urgent}`")
+            st.markdown(f"- Días/mes flag AP: `{thr.sleep.low_days_month_ap}`")
+            st.markdown(f"- Días/mes urgente: `{thr.sleep.low_days_month_urgent}`")
         with c2:
             st.markdown("**Actividad**")
             st.markdown(f"- Pasos minimos: `{thr.activity.very_low_steps:,}`")
-            st.markdown(f"- Dias/mes AP: `{thr.activity.low_days_month_ap}`")
+            st.markdown(f"- Días/mes AP: `{thr.activity.low_days_month_ap}`")
         with c3:
             st.markdown("**FC reposo**")
             st.markdown(f"- Umbral alto: `>= {thr.hr.high_resting_bpm} bpm`")
-            st.markdown(f"- Dias especialista: `{thr.hr.high_days_specialist}`")
+            st.markdown(f"- Días especialista: `{thr.hr.high_days_specialist}`")
         st.divider()
         st.markdown(f"- Score >= `{urg.urgent_threshold}` -> URGENTE")
-        st.markdown(f"- Score >= `{urg.week_threshold}` -> 7 dias")
+        st.markdown(f"- Score >= `{urg.week_threshold}` -> 7 días")
         st.caption("Edita config.yaml para ajustar estos valores.")
 
     with st.expander("Instalacion y arranque"):

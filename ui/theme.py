@@ -94,34 +94,49 @@ section[data-testid="stSidebar"] {{
 }}
 section[data-testid="stSidebar"] .block-container {{ padding-top: 2rem; }}
 
-/* Navegacion: la lista de radios se presenta como un menu.
-   Se usan data-testid y data-selected, que Streamlit mantiene estables,
-   en vez de las clases generadas (st-emotion-cache-...), que cambian. */
-section[data-testid="stSidebar"] div[role="radiogroup"] {{ gap: 2px; }}
-section[data-testid="stSidebar"] label[data-testid="stRadioOption"] {{
-  border-radius: 10px;
-  padding: 8px 12px;
-  margin: 0;
-  cursor: pointer;
-  transition: background .15s ease;
-}}
-section[data-testid="stSidebar"] label[data-testid="stRadioOption"]:hover {{
-  background: rgba(0,0,0,.05);
-}}
-/* El circulo del radio sobra: la seleccion se ve por el fondo */
-section[data-testid="stSidebar"] label[data-testid="stRadioOption"] > div > div > div:first-child {{
-  display: none !important;
-}}
-section[data-testid="stSidebar"] label[data-testid="stRadioOption"][data-selected="true"] {{
-  background: var(--tapia-fondo);
-  box-shadow: 0 1px 2px rgba(0,0,0,.08);
-}}
-section[data-testid="stSidebar"] label[data-testid="stRadioOption"][data-selected="true"] p {{
+/* Navegacion: botones a ancho completo que se leen como un menu.
+   Antes era un st.radio al que habia que ocultarle el circulo con un
+   selector que dependia de la anidacion del DOM; cambiaba en cada
+   version de Streamlit y volvian a aparecer los circulos. */
+section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {{
+  text-transform: none;
   font-weight: 600 !important;
-  color: var(--tapia-texto) !important;
+  color: var(--tapia-texto-suave) !important;
+  margin: 14px 0 4px 2px;
 }}
-section[data-testid="stSidebar"] label[data-testid="stRadioOption"] p {{
+section[data-testid="stSidebar"] .stButton > button {{
+  border-radius: 10px !important;
+  border: none !important;
+  background: transparent !important;
   color: var(--tapia-texto) !important;
+  font-weight: 400 !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  padding: 8px 12px !important;
+  min-height: 0 !important;
+}}
+/* El texto del boton va dentro de un div propio que lo centra */
+section[data-testid="stSidebar"] .stButton > button > div {{
+  width: 100% !important;
+  justify-content: flex-start !important;
+}}
+section[data-testid="stSidebar"] .stButton > button p {{
+  text-align: left !important;
+  width: 100%;
+}}
+section[data-testid="stSidebar"] .stButton > button:hover {{
+  background: rgba(0,0,0,.05) !important;
+}}
+/* Pagina activa: pastilla blanca, no el azul de una accion */
+section[data-testid="stSidebar"] .stButton > button[kind="primary"] {{
+  background: var(--tapia-fondo) !important;
+  color: var(--tapia-texto) !important;
+  font-weight: 600 !important;
+  box-shadow: 0 1px 2px rgba(0,0,0,.08) !important;
+}}
+section[data-testid="stSidebar"] .stButton > button[kind="primary"]:hover {{
+  background: var(--tapia-fondo) !important;
+  filter: none;
 }}
 
 /* --- Botones ---------------------------------------------------------- */
@@ -179,7 +194,7 @@ button[kind="secondary"]:hover {{ background: var(--tapia-fondo-suave) !importan
   background: var(--tapia-fondo-suave) !important;
 }}
 
-/* --- Superficies: formularios, desplegables, metricas ------------------ */
+/* --- Superficies: formularios, desplegables, métricas ------------------ */
 [data-testid="stForm"] {{
   border: none !important;
   border-radius: 18px !important;
@@ -206,6 +221,13 @@ button[kind="secondary"]:hover {{ background: var(--tapia-fondo-suave) !importan
   letter-spacing: -.02em !important;
 }}
 [data-testid="stMetricLabel"] p {{ color: var(--tapia-texto-suave) !important; }}
+/* El texto de apoyo de una metrica es contexto, no una subida: fuera la
+   flecha, que se lee como si el dato hubiera aumentado. */
+[data-testid="stMetricDelta"] svg {{ display: none !important; }}
+[data-testid="stMetricDelta"] {{
+  color: var(--tapia-texto-suave) !important;
+  font-size: .82rem !important;
+}}
 
 /* --- Avisos ----------------------------------------------------------- */
 [data-testid="stAlert"] {{
@@ -226,7 +248,7 @@ button[kind="secondary"]:hover {{ background: var(--tapia-fondo-suave) !importan
 [data-testid="stTabs"] [aria-selected="true"] {{ color: var(--tapia-acento) !important; }}
 
 /* --- Movil ------------------------------------------------------------ */
-/* Streamlit ya apila las columnas solo; aqui se ajustan tamanos y margenes
+/* Streamlit ya apila las columnas solo; aquí se ajustan tamanos y margenes
    para que quepa el contenido sin zoom. */
 @media (max-width: 640px) {{
   [data-testid="stAppViewContainer"] .block-container {{
@@ -252,8 +274,8 @@ button[kind="secondary"]:hover {{ background: var(--tapia-fondo-suave) !importan
     width: 100%;
     min-height: 44px;
   }}
-  section[data-testid="stSidebar"] label[data-testid="stRadioOption"] {{
-    padding: 12px 14px;
+  section[data-testid="stSidebar"] .stButton > button {{
+    padding: 12px 14px !important;
   }}
 
   /* Las pestanas del resultado del triaje se desplazan en horizontal */

@@ -50,22 +50,22 @@ def _section_patient() -> PatientInfo:
 
 
 def _section_questionnaire() -> Questionnaire:
-    st.subheader("Cuestionario clinico")
+    st.subheader("Cuestionario clínico")
     c1, c2 = st.columns(2)
     with c1:
         fever    = st.checkbox("Fiebre actual")
-        headache = st.checkbox("Dolor de cabeza en el ultimo mes")
+        headache = st.checkbox("Dolor de cabeza en el último mes")
     with c2:
         general = st.slider("Estado general percibido", 1, 5, 3, help="1=muy mal | 5=excelente")
         rest    = st.slider("Calidad del descanso",     1, 5, 3, help="1=muy mal | 5=excelente")
     c3, c4 = st.columns(2)
     with c3:
-        exdays = st.number_input("Dias de ejercicio (ultimas semanas)", min_value=0, max_value=60, value=3)
+        exdays = st.number_input("Días de ejercicio (últimas semanas)", min_value=0, max_value=60, value=3)
     with c4:
-        diet = st.text_input("Estilo de alimentacion", placeholder="mediterranea, vegetariana...")
+        diet = st.text_input("Estilo de alimentación", placeholder="mediterránea, vegetariana...")
     chronic = st.text_input(
-        "Enfermedades cronicas o preexistentes",
-        placeholder="Diabetes, hipertension... (vacio si ninguna)",
+        "Enfermedades crónicas o preexistentes",
+        placeholder="Diabetes, hipertensión... (vacío si ninguna)",
     )
     return Questionnaire(
         headache_last_month=headache, fever=fever,
@@ -80,7 +80,7 @@ def _section_anthropometry():
     Peso, altura y circunferencia abdominal (opcional).
     Devuelve dict {weight_kg, height_cm, waist_cm} con None si no se rellena.
     """
-    st.subheader("Antropometria (opcional)")
+    st.subheader("Antropometría (opcional)")
     st.caption("Estos datos permiten calcular el IMC y el riesgo cardiovascular por obesidad abdominal.")
     c1, c2, c3 = st.columns(3)
     with c1:
@@ -122,12 +122,12 @@ def _section_cloud_sync(patient, patient_id) -> None:
     st.markdown("**O carga los datos guardados en la nube**")
 
     if not source.is_configured():
-        with st.expander("Carga automatica desde Dropbox (sin configurar)"):
+        with st.expander("Carga automática desde Dropbox (sin configurar)"):
             faltan = ", ".join(source.missing_config()) or "las credenciales de Dropbox"
             st.caption(
                 f"Falta definir {faltan} en el fichero .env. Con eso, la app "
                 "Health Auto Export del iPhone deja los JSON en una carpeta de "
-                "Dropbox y TAPIA los carga con un boton, sin subir ficheros a mano."
+                "Dropbox y TAPIA los carga con un botón, sin subir ficheros a mano."
             )
             st.markdown(
                 "1. Crea una app en dropbox.com/developers (acceso *App folder*, "
@@ -152,7 +152,7 @@ def _section_cloud_sync(patient, patient_id) -> None:
             use_container_width=True,
             disabled=not patient_name,
             help=("Descarga los ficheros nuevos que haya dejado el movil. "
-                  "Solo se importan los dias que falten."),
+                  "Solo se importan los días que falten."),
         )
         releer = st.checkbox(
             "Releer todo el historial", value=False,
@@ -163,11 +163,11 @@ def _section_cloud_sync(patient, patient_id) -> None:
             st.caption("Escribe el nombre del paciente para poder cargar sus datos.")
         elif estado and estado.get("last_sync_at"):
             st.caption(
-                f"Ultima sincronizacion: {estado['last_sync_at'][:16].replace('T', ' ')}"
-                + (f" | ultimo fichero: {estado['last_file']}" if estado.get("last_file") else "")
+                f"Última sincronización: {estado['last_sync_at'][:16].replace('T', ' ')}"
+                + (f" | último fichero: {estado['last_file']}" if estado.get("last_file") else "")
             )
         else:
-            st.caption("Este paciente no se ha sincronizado todavia con Dropbox.")
+            st.caption("Este paciente no se ha sincronizado todavía con Dropbox.")
 
     if not pulsado:
         return
@@ -221,22 +221,22 @@ def _section_wearable(patient):
     # Selector de dias solo relevante para XML/ZIP de Apple Health
     col_days, _ = st.columns([2, 3])
     xml_days = col_days.number_input(
-        "Dias a importar (solo para Apple Health)",
+        "Días a importar (solo para Apple Health)",
         min_value=30, max_value=730, value=180, step=30,
-        help="Cuantos dias de historial extraer. Para JSON se usan todos los datos.",
+        help="Cuantos días de historial extraer. Para JSON se usan todos los datos.",
     )
     st.session_state["xml_days"] = xml_days
 
     st.info(
         "💡 **Consejo de velocidad:** si usas Apple Health, sube directamente el "
-        "**ZIP** que exporta el iPhone sin descomprimirlo. Es hasta 10 veces mas "
-        "rapido de subir que el XML suelto y TAPIA lo lee igual de bien."
+        "**ZIP** que exporta el iPhone sin descomprimirlo. Es hasta 10 veces más "
+        "rápido de subir que el XML suelto y TAPIA lo lee igual de bien."
     )
 
     uploaded = st.file_uploader(
         "Sube el fichero JSON, el ZIP o el XML de Apple Health",
         type=["json", "xml", "zip"],
-        help="TAPIA guarda los datos de forma acumulativa. Solo se importan los dias nuevos.",
+        help="TAPIA guarda los datos de forma acumulativa. Solo se importan los días nuevos.",
     )
 
     # Si hay paciente con historial previo, mostrarlo
@@ -254,9 +254,9 @@ def _section_wearable(patient):
                 stats = db.get_wearable_stats(patient_id)
                 if stats["total_days"] > 0:
                     st.info(
-                        f"Historial existente: **{stats['total_days']} dias** "
+                        f"Historial existente: **{stats['total_days']} días** "
                         f"({stats['first_date']} a {stats['last_date']}) | "
-                        f"Ultima importacion: {stats['last_import'][:10]}"
+                        f"Última importación: {stats['last_import'][:10]}"
                     )
         except Exception:
             pass
@@ -271,8 +271,8 @@ def _section_wearable(patient):
                 set_wearable_records(history)
                 w30 = summarize(filter_by_days(history, cfg.wearable.window_short))
                 w56 = summarize(filter_by_days(history, cfg.wearable.window_long))
-                st.caption(f"Usando historial guardado: {len(history)} dias totales")
-                with st.expander("Vista previa wearable (ultimo mes)", expanded=True):
+                st.caption(f"Usando historial guardado: {len(history)} días totales")
+                with st.expander("Vista previa wearable (último mes)", expanded=True):
                     _preview_wearable(w30)
                 return history, w30, w56, None, patient_id
         return None, None, None, None, patient_id
@@ -311,16 +311,16 @@ def _section_wearable(patient):
                 if result["inserted"] > 0 and result["skipped"] > 0:
                     st.success(
                         f"Formato: **{ADAPTER_NAMES.get(adapter_name, adapter_name)}** | "
-                        f"Nuevos dias importados: **{result['inserted']}** | "
+                        f"Nuevos días importados: **{result['inserted']}** | "
                         f"Ya existian: **{result['skipped']}**"
                     )
                 elif result["inserted"] > 0:
                     st.success(
                         f"Formato: **{ADAPTER_NAMES.get(adapter_name, adapter_name)}** | "
-                        f"**{result['inserted']}** dias importados correctamente"
+                        f"**{result['inserted']}** días importados correctamente"
                     )
                 else:
-                    st.info("Todos los dias de este fichero ya estaban guardados. No hay datos nuevos.")
+                    st.info("Todos los días de este fichero ya estaban guardados. No hay datos nuevos.")
 
             except Exception as e:
                 st.warning(f"No se pudo guardar en BD: {e}. Se usa solo el fichero subido.")
@@ -336,7 +336,7 @@ def _section_wearable(patient):
         w30 = summarize(filter_by_days(all_records, cfg.wearable.window_short))
         w56 = summarize(filter_by_days(all_records, cfg.wearable.window_long))
 
-        with st.expander("Vista previa wearable (ultimo mes)", expanded=True):
+        with st.expander("Vista previa wearable (último mes)", expanded=True):
             _preview_wearable(w30)
 
         return all_records, w30, w56, adapter_name, patient_id
@@ -353,12 +353,12 @@ def _preview_wearable(w) -> None:
     def _v(val, unit=""): return f"{val}{unit}" if val is not None else "N/D"
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("FC reposo media",  _v(w.avg_resting_hr, " bpm"))
-    c2.metric("Pasos medios/dia", _v(w.avg_steps))
-    c3.metric("Sueno medio",      _v(w.avg_sleep_h, " h"))
+    c2.metric("Pasos medios/día", _v(w.avg_steps))
+    c3.metric("Sueño medio",      _v(w.avg_sleep_h, " h"))
     c4.metric("Ejercicio medio",  _v(w.avg_exercise_min, " min"))
     st.caption(
-        f"{w.days} dias | {w.range} | "
-        f"Sueno <6h: {w.low_sleep_days} | "
+        f"{w.days} días | {w.range} | "
+        f"Sueño <6h: {w.low_sleep_days} | "
         f"<3000 pasos: {w.very_low_activity_days} | "
         f"FC >=90: {w.high_resting_hr_days}"
     )
@@ -375,23 +375,23 @@ def _lifestyle_tab(plan) -> None:
 
     if plan.medical_clearance:
         st.error(
-            "Requiere autorizacion medica antes de iniciar el programa de ejercicio. "
+            "Requiere autorización médica antes de iniciar el programa de ejercicio. "
             "Hasta entonces, solo actividad ligera."
         )
 
     c1, c2, c3 = st.columns(3)
     c1.metric("Ingesta objetivo",
-              f"{en.target_kcal} kcal/dia" if en.target_kcal else "N/D",
+              f"{en.target_kcal} kcal/día" if en.target_kcal else "N/D",
               en.objective_label, delta_color="off")
     c2.metric("Ejercicio objetivo", f"{e.weekly_min_target} min/sem",
               f"inicio: {e.weekly_min_start} min/sem", delta_color="off")
-    c3.metric("Pasos objetivo", f"{e.steps_goal}/dia",
+    c3.metric("Pasos objetivo", f"{e.steps_goal}/día",
               f"actual: {e.baseline_steps}" if e.baseline_steps is not None else "sin wearable",
               delta_color="off")
 
     cA, cB = st.columns(2)
     with cA:
-        st.markdown("**Alimentacion**")
+        st.markdown("**Alimentación**")
         st.caption(n.pattern)
         for p in n.priorities[:4]:
             st.markdown(f"- {p}")
@@ -411,8 +411,8 @@ def _lifestyle_tab(plan) -> None:
         st.markdown(f"- {g}")
 
     st.caption(
-        "Plan orientativo segun las directrices de la OMS. "
-        "En la pagina 'Plan de salud' puede ampliarse, redactarse con IA y descargarse."
+        "Plan orientativo según las directrices de la OMS. "
+        "En la página 'Plan de salud' puede ampliarse, redactarse con IA y descargarse."
     )
     with st.expander("Ver el plan completo"):
         st.code(render_plan_text(plan), language=None)
@@ -445,12 +445,12 @@ def _section_result(patient, q, w30, w56, rec, spec, reasons,
             st.caption(f"Modelo: {ai['_model_used']}")
     with c3:
         st.markdown("**Score local**")
-        st.metric("Puntuacion", local_score,
+        st.metric("Puntuación", local_score,
                   delta=URGENCY_LABELS[local_bucket], delta_color="off")
 
     tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
-        "Motivos de score", "Justificacion IA", "Analisis clinico",
-        "Antropometria", "Plan de salud", "Informe completo",
+        "Motivos de score", "Justificacion IA", "Análisis clínico",
+        "Antropometría", "Plan de salud", "Informe completo",
     ])
     with tab1:
         st.markdown("**Factores del score:**")
@@ -491,9 +491,9 @@ def _section_result(patient, q, w30, w56, rec, spec, reasons,
                 for v in lab_data["valores_fuera_rango"]:
                     st.markdown(f"- {v}")
             if lab_score > 0:
-                st.warning(f"Score adicional por analisis: **+{lab_score}**")
+                st.warning(f"Score adicional por análisis: **+{lab_score}**")
         else:
-            st.info("No se subio ningun analisis clinico en este triaje.")
+            st.info("No se subio ningun análisis clínico en este triaje.")
 
     with tab4:
         if anthro_data and (anthro_data.get("weight_kg") or anthro_data.get("height_cm") or anthro_data.get("waist_cm")):
@@ -504,7 +504,7 @@ def _section_result(patient, q, w30, w56, rec, spec, reasons,
 
             c4, c5 = st.columns(2)
             with c4:
-                st.markdown("**IMC (Indice de Masa Corporal)**")
+                st.markdown("**IMC (Índice de Masa Corporal)**")
                 bmi = anthro_data.get("bmi")
                 bmi_cat = anthro_data.get("bmi_category", "N/D")
                 if bmi is not None:
@@ -522,7 +522,7 @@ def _section_result(patient, q, w30, w56, rec, spec, reasons,
                     st.info("Introduce la circunferencia abdominal para calcular el riesgo.")
 
             if obesity_score > 0:
-                st.warning(f"Score adicional por antropometria: **+{obesity_score}**")
+                st.warning(f"Score adicional por antropometría: **+{obesity_score}**")
         else:
             st.info("No se introdujeron datos antropometricos en este triaje.")
 
@@ -591,14 +591,10 @@ def run() -> None:
     init()
     db.init_db()
 
-    header = st.session_state.get("page_header")
-    if header:
-        header("Triaje de paciente")
-    else:
-        st.title("Triaje de paciente")
+    st.title("Triaje de paciente")
     st.caption(
-        "Sube el JSON del wearable (ultimos 6 meses). "
-        "TAPIA acumula los datos automaticamente y evita duplicados."
+        "Sube el JSON del wearable (últimos 6 meses). "
+        "TAPIA acumula los datos automáticamente y evita duplicados."
     )
 
     with st.form("triage_form"):
@@ -609,19 +605,19 @@ def run() -> None:
         anthro_input = _section_anthropometry()
         st.divider()
         st.divider()
-        st.subheader("Analisis clinicos (opcional)")
+        st.subheader("Análisis clínicos (opcional)")
         st.caption(
-            "Sube una o varias fotos de tu analisis de sangre u orina "
-            "(por ejemplo, si el informe tiene varias paginas, sube cada pagina en orden)."
+            "Sube una o varias fotos de tu análisis de sangre u orina "
+            "(por ejemplo, si el informe tiene varias páginas, sube cada página en orden)."
         )
         lab_images = st.file_uploader(
-            "Imagenes del analisis (JPG, PNG) - puedes seleccionar varias",
+            "Imagenes del análisis (JPG, PNG) - puedes seleccionar varias",
             type=["jpg", "jpeg", "png"],
             key="lab_image_upload",
             accept_multiple_files=True,
         )
         if lab_images:
-            st.caption(f"{len(lab_images)} pagina(s) seleccionada(s): " +
+            st.caption(f"{len(lab_images)} página(s) seleccionada(s): " +
                       ", ".join(f.name for f in lab_images))
 
         submitted = st.form_submit_button(
@@ -638,7 +634,7 @@ def run() -> None:
 
     if submitted:
         if not patient.name:
-            st.error("El nombre del paciente no puede estar vacio.")
+            st.error("El nombre del paciente no puede estar vacío.")
             return
         if records is None or w30 is None:
             st.error("No hay datos del wearable disponibles. Sube un fichero JSON o asegurate de que el paciente tiene historial guardado.")
@@ -661,7 +657,7 @@ def run() -> None:
                 if lab_images_uploaded:
                     n_pages = len(lab_images_uploaded)
                     spinner_msg = (
-                        f"Leyendo analisis clinico con IA ({n_pages} pagina{'s' if n_pages>1 else ''})..."
+                        f"Leyendo análisis clínico con IA ({n_pages} página{'s' if n_pages>1 else ''})..."
                     )
                     with st.spinner(spinner_msg):
                         images_payload = []
@@ -682,11 +678,11 @@ def run() -> None:
                                 )
                             pages_done = lab_data.get("_pages_processed", n_pages)
                             st.success(
-                                f"Analisis leido correctamente ({pages_done} pagina{'s' if pages_done>1 else ''}). "
+                                f"Análisis leido correctamente ({pages_done} página{'s' if pages_done>1 else ''}). "
                                 f"Valores fuera de rango: {len(lab_data.get('valores_fuera_rango', []))}"
                             )
                         else:
-                            st.warning(f"No se pudo leer el analisis: {lab_data.get('_error', '')}")
+                            st.warning(f"No se pudo leer el análisis: {lab_data.get('_error', '')}")
 
                 # Calcular riesgo de obesidad (peso/altura/circunf. abdominal)
                 obesity_score, obesity_motivos, bmi, bmi_cat, waist_cat = obesity_urgency_score(
@@ -702,7 +698,7 @@ def run() -> None:
                     "waist_category": waist_cat,
                 }
                 if obesity_motivos:
-                    local_motivos.extend([f"[Antropometria] {m}" for m in obesity_motivos])
+                    local_motivos.extend([f"[Antropometría] {m}" for m in obesity_motivos])
 
                 ai           = get_ai_urgency(pre, patient_name=patient.name)
                 # Combinar score local + score de analisis + score de obesidad
@@ -757,7 +753,7 @@ def run() -> None:
                         )
                 except Exception as e:
                     lifestyle_plan = None
-                    st.warning(f"No se pudo calcular el plan de alimentacion y ejercicio: {e}")
+                    st.warning(f"No se pudo calcular el plan de alimentación y ejercicio: {e}")
 
                 save_triage(TriageRecord(
                     timestamp=datetime.now().strftime("%Y-%m-%d %H:%M"),

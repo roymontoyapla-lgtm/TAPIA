@@ -17,11 +17,7 @@ from ..session import init
 def run() -> None:
     init()
 
-    header = st.session_state.get("page_header")
-    if header:
-        header("Gestion de usuarios")
-    else:
-        st.title("Gestion de usuarios")
+    st.title("Gestión de usuarios")
 
     # Solo admins
     if st.session_state.get("role") != "admin":
@@ -45,7 +41,7 @@ def run() -> None:
             with st.expander(
                 f"{u['username']} | {role_label} | "
                 f"{u.get('full_name') or ''} | "
-                f"Ultimo acceso: {u['last_login'][:10] if u['last_login'] else 'Nunca'}"
+                f"Último acceso: {u['last_login'][:10] if u['last_login'] else 'Nunca'}"
             ):
                 st.markdown(
                     f"<span style='color:{color};font-weight:bold;'>{active_label}</span>",
@@ -69,7 +65,7 @@ def run() -> None:
                     )
                 with c2:
                     new_pass = st.text_input(
-                        "Nueva contrasena (dejar vacio para no cambiar)",
+                        "Nueva contraseña (dejar vacío para no cambiar)",
                         type="password", key=f"pass_{u['id']}",
                     )
                     new_active = st.checkbox(
@@ -110,7 +106,7 @@ def run() -> None:
         with st.form("create_user_form"):
             c1, c2 = st.columns(2)
             new_username  = c1.text_input("Nombre de usuario *")
-            new_password  = c2.text_input("Contrasena *", type="password")
+            new_password  = c2.text_input("Contraseña *", type="password")
             new_full_name = c1.text_input("Nombre completo")
             new_email_f   = c2.text_input("Email")
             new_role_f    = st.selectbox("Rol *", list(ROLES.keys()),
@@ -119,9 +115,9 @@ def run() -> None:
 
         if created:
             if not new_username or not new_password:
-                st.error("Usuario y contrasena son obligatorios.")
+                st.error("Usuario y contraseña son obligatorios.")
             elif len(new_password) < 6:
-                st.error("La contrasena debe tener al menos 6 caracteres.")
+                st.error("La contraseña debe tener al menos 6 caracteres.")
             else:
                 ok = create_user(
                     new_username, new_password, new_role_f,
@@ -136,7 +132,7 @@ def run() -> None:
     # Tab 3: intentos de acceso
     # ------------------------------------------------------------------
     with tab3:
-        st.subheader("Ultimos intentos de acceso")
+        st.subheader("Últimos intentos de acceso")
         attempts = get_login_attempts(limit=50)
         if not attempts:
             st.info("No hay intentos de acceso registrados.")

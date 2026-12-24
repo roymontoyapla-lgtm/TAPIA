@@ -29,10 +29,10 @@ _BUCKET_COLOR = {
 
 def _section_history() -> None:
     history = get_history()
-    st.subheader(f"Historial de triajes ({len(history)} en esta sesion)")
+    st.subheader(f"Historial de triajes ({len(history)} en esta sesión)")
 
     if not history:
-        st.info("Aun no se ha realizado ningun triaje en esta sesion.")
+        st.info("Aún no se ha realizado ningun triaje en esta sesión.")
         return
 
     if st.button("Limpiar historial", type="secondary"):
@@ -44,14 +44,14 @@ def _section_history() -> None:
         label = URGENCY_LABELS.get(rec.final_bucket, rec.final_bucket)
 
         with st.expander(
-            f"{rec.patient_name} | {rec.patient_age} anos | {rec.timestamp} | {label}",
+            f"{rec.patient_name} | {rec.patient_age} años | {rec.timestamp} | {label}",
             expanded=(i == 0),
         ):
             c1, c2, c3, c4 = st.columns(4)
             c1.metric("Score local",      rec.local_score)
             c2.metric("Prioridad local",  URGENCY_LABELS.get(rec.local_bucket, rec.local_bucket))
             c3.metric("Prioridad IA",     URGENCY_LABELS.get(rec.ai_bucket, rec.ai_bucket))
-            c4.metric("Dias wearable",    rec.wearable_days)
+            c4.metric("Días wearable",    rec.wearable_days)
 
             st.markdown(f"**AP/Especialista:** {rec.rec}" +
                         (f" | Especialidad: {rec.spec}" if rec.spec != "-" else ""))
@@ -92,14 +92,14 @@ def _build_dataframe(records: List[Dict[str, Any]]) -> "pd.DataFrame":
 
 def _section_charts() -> None:
     records = get_wearable_records()
-    st.subheader("Graficas del wearable")
+    st.subheader("Gráficas del wearable")
 
     if not records:
-        st.info("Las graficas apareceran aqui una vez ejecutes el triaje con un fichero JSON.")
+        st.info("Las gráficas apareceran aquí una vez ejecutes el triaje con un fichero JSON.")
         return
 
     if not CHARTS_OK:
-        st.warning("Instala plotly y pandas para ver las graficas:\npip install plotly pandas")
+        st.warning("Instala plotly y pandas para ver las gráficas:\npip install plotly pandas")
         return
 
     df = _build_dataframe(records)
@@ -111,17 +111,17 @@ def _section_charts() -> None:
 
     window = st.selectbox(
         "Ventana temporal",
-        ["Ultimos 30 dias", "Ultimas 8 semanas", "Todo el historial"],
+        ["Últimos 30 días", "Últimas 8 semanas", "Todo el historial"],
         index=0,
     )
-    if window == "Ultimos 30 dias":
+    if window == "Últimos 30 días":
         cutoff = df["fecha"].max() - pd.Timedelta(days=30)
         df = df[df["fecha"] >= cutoff]
-    elif window == "Ultimas 8 semanas":
+    elif window == "Últimas 8 semanas":
         cutoff = df["fecha"].max() - pd.Timedelta(days=56)
         df = df[df["fecha"] >= cutoff]
 
-    st.caption(f"Mostrando {len(df)} dias | {df['fecha'].min()} a {df['fecha'].max()}")
+    st.caption(f"Mostrando {len(df)} días | {df['fecha'].min()} a {df['fecha'].max()}")
 
     col1, col2 = st.columns(2)
     with col1:
@@ -130,7 +130,7 @@ def _section_charts() -> None:
                                   name="FC reposo (bpm)", line=dict(color="#e74c3c", width=2)))
         fig.add_hline(y=thr.hr.high_resting_bpm, line_dash="dot", line_color="#c0392b",
                       annotation_text=f"Umbral {thr.hr.high_resting_bpm} bpm")
-        fig.update_layout(title="Frecuencia cardiaca en reposo", height=300,
+        fig.update_layout(title="Frecuencia cardíaca en reposo", height=300,
                           margin=dict(t=40, b=20), plot_bgcolor="#fafafa")
         st.plotly_chart(fig, use_container_width=True)
 
@@ -150,8 +150,8 @@ def _section_charts() -> None:
         fig3 = go.Figure()
         fig3.add_bar(x=df["fecha"], y=df["sueno"], marker_color=colors_sleep)
         fig3.add_hline(y=thr.sleep.low_hours, line_dash="dot", line_color="#e74c3c",
-                       annotation_text=f"Minimo {thr.sleep.low_hours}h")
-        fig3.update_layout(title="Horas de sueno por noche", height=300,
+                       annotation_text=f"Mínimo {thr.sleep.low_hours}h")
+        fig3.update_layout(title="Horas de sueño por noche", height=300,
                            margin=dict(t=40, b=20), plot_bgcolor="#fafafa")
         st.plotly_chart(fig3, use_container_width=True)
 
@@ -160,7 +160,7 @@ def _section_charts() -> None:
             fig4.add_trace(go.Scatter(x=df["fecha"], y=df["hrv"], mode="lines+markers",
                                       name="HRV (SDNN ms)", line=dict(color="#8e44ad", width=2),
                                       fill="tozeroy", fillcolor="rgba(142,68,173,0.1)"))
-            fig4.update_layout(title="HRV - Variabilidad cardiaca", height=300,
+            fig4.update_layout(title="HRV - Variabilidad cardíaca", height=300,
                                margin=dict(t=40, b=20), plot_bgcolor="#fafafa")
             st.plotly_chart(fig4, use_container_width=True)
         else:
@@ -169,13 +169,13 @@ def _section_charts() -> None:
 
 def run() -> None:
     init()
-    header = st.session_state.get("page_header")
-    if header:
-        header("Historial y graficas")
-    else:
-        st.title("Historial y graficas")
+    st.title("Sesión actual")
+    st.caption(
+        "Los triajes hechos desde que se abrió la aplicación. Lo que ya está "
+        "guardado en la base de datos se consulta en Consultas guardadas."
+    )
 
-    tab1, tab2 = st.tabs(["Historial de triajes", "Graficas del wearable"])
+    tab1, tab2 = st.tabs(["Historial de triajes", "Gráficas del wearable"])
     with tab1:
         _section_history()
     with tab2:

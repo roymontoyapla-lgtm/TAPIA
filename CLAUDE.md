@@ -118,17 +118,34 @@ analíticas), `core/patient_report.py` (informe integral) y `ai/lifestyle_client
 
 ### Páginas, permisos y auditoría
 
-`streamlit_app.py` registra cada página en `all_pages` como
-`"Etiqueta": (función_run, "permiso")`, y el permiso tiene que existir en `PERMISSIONS`
-de `auth/auth.py` (roles: admin, medico, consultor). Cada página vuelve a comprobar el
-permiso con `has_permission()`. Las acciones sensibles se registran con
+`streamlit_app.py` registra cada página en **dos** sitios: `all_pages` como
+`"Etiqueta": (función_run, "permiso")`, y `GRUPOS_MENU`, que la coloca bajo *Clínica*,
+*Historial* o *Administración*. Una página que esté en `all_pages` pero no en
+`GRUPOS_MENU` **desaparece del menú sin dar error**; lo cubre
+`tests/test_textos_interfaz.py::TestMenu`.
+
+El menú se dibuja con `st.button`, no con `st.radio`: el CSS que ocultaba los círculos
+del radio dependía de la anidación del DOM y se rompió al actualizar Streamlit. No
+vuelvas a un radio con CSS encima.
+
+El permiso tiene que existir en `PERMISSIONS` de `auth/auth.py` (roles: admin, medico,
+consultor). Cada página vuelve a comprobar el permiso con `has_permission()`.
+La etiqueta del menú y el `st.title()` de la página tienen que hablar de lo mismo
+(`TestTitulosDePagina`): pulsar "Protección de datos" y aterrizar en "Cumplimiento y
+auditoría" hace dudar de si uno se ha equivocado de sitio.
+
+Las acciones sensibles se registran con
 `compliance/audit.py` (`log(Action.X, ...)`); `compliance/gdpr.py` cubre consentimiento,
 exportación y borrado.
 
 ## Convenciones
 
-- **Sin acentos en el código nuevo** (comentarios, docstrings y textos de interfaz):
-  el código reciente es ASCII puro. `config.yaml` sí los usa en sus comentarios.
+- **Acentos: sí en lo que ve el usuario, no en el código.** Las etiquetas, títulos,
+  captions, placeholders y mensajes llevan tildes. Los identificadores, las claves de
+  `session_state` y de los `DataFrame`, los comentarios y los docstrings siguen en ASCII.
+  `tests/test_textos_interfaz.py` comprueba lo primero.
+  Cuidado al reponer tildes en masa: `st.session_state["pagina"]` y
+  `df["sueno"]` son claves, no texto, y acentuarlas rompe la aplicación en silencio.
 - Todo el contenido de cara al usuario está en español.
 - Mensajes de commit: `vNN - descripcion corta` para funcionalidad; `fix - ...` o
   `limpieza - ...` para el resto.

@@ -79,15 +79,6 @@ def _logo_base64() -> str:
 
 _logo_b64 = _logo_base64()
 
-def page_header(title: str) -> None:
-    """
-    Titulo de pagina. El logo vive solo en la barra lateral: repetirlo en
-    cada cabecera recargaba la pantalla sin aportar nada.
-    """
-    st.title(title)
-
-st.session_state["page_header"] = page_header
-
 # ---------------------------------------------------------------------------
 # Sidebar
 # ---------------------------------------------------------------------------
@@ -104,18 +95,29 @@ role      = st.session_state.get("role", "consultor")
 full_name = st.session_state.get("full_name", "Usuario")
 role_label= ROLES.get(role, role)
 
-# Paginas disponibles segun rol
+# Paginas disponibles segun rol.
+# Los nombres son los que ve el profesional: nada de jerga interna como
+# "Historial BD", que solo significa algo para quien escribio el codigo.
 all_pages = {
-    "Triaje":           (page_triage.run,       "triage"),
-    "Pacientes":        (page_patients.run,      "patients"),
-    "Historial sesion": (page_history.run,       "history"),
-    "Historial BD":     (page_db_history.run,    "db_history"),
-    "Cumplimiento":     (page_compliance.run,    "compliance"),
-    "Informe integral": (page_patient_report_run, "patients"),
-    "Plan de salud":    (page_lifestyle_run,      "lifestyle"),
-    "Usuarios":         (page_users_run,          "manage_users"),
-    "Acerca de":        (page_about.run,         "about"),
+    "Triaje":                    (page_triage.run,         "triage"),
+    "Pacientes":                 (page_patients.run,       "patients"),
+    "Alimentación y ejercicio":  (page_lifestyle_run,      "lifestyle"),
+    "Informe integral":          (page_patient_report_run, "patients"),
+    "Consultas guardadas":       (page_db_history.run,     "db_history"),
+    "Sesión actual":             (page_history.run,        "history"),
+    "Protección de datos":       (page_compliance.run,     "compliance"),
+    "Usuarios":                  (page_users_run,          "manage_users"),
+    "Acerca de":                 (page_about.run,          "about"),
 }
+
+# La navegacion se agrupa por tipo de tarea: antes eran nueve entradas
+# planas que mezclaban lo clinico, lo historico y lo administrativo.
+GRUPOS_MENU = [
+    ("Clínica",        ["Triaje", "Pacientes", "Alimentación y ejercicio",
+                        "Informe integral"]),
+    ("Historial",      ["Consultas guardadas", "Sesión actual"]),
+    ("Administración", ["Protección de datos", "Usuarios", "Acerca de"]),
+]
 
 available = {
     name: fn for name, (fn, perm) in all_pages.items()
@@ -140,19 +142,38 @@ with st.sidebar:
     st.caption(f"Rol: {role_label}")
     st.divider()
 
-    selected = st.radio(
-        "Navegacion", list(available.keys()),
-        label_visibility="collapsed",
-    )
+    # Menu con botones en vez de st.radio: no hay circulos de radio que
+    # ocultar con CSS (lo que se rompia en cada version de Streamlit) y
+    # permite encabezados de grupo.
+    if st.session_state.get("pagina") not in available:
+        st.session_state["pagina"] = next(iter(available))
+
+    for titulo_grupo, etiquetas in GRUPOS_MENU:
+        visibles = [e for e in etiquetas if e in available]
+        if not visibles:
+            continue
+        st.caption(titulo_grupo)
+        for etiqueta in visibles:
+            activa = etiqueta == st.session_state["pagina"]
+            if st.button(
+                etiqueta,
+                key=f"menu_{etiqueta}",
+                use_container_width=True,
+                type="primary" if activa else "secondary",
+            ):
+                st.session_state["pagina"] = etiqueta
+                st.rerun()
+
+    selected = st.session_state["pagina"]
     st.divider()
 
     # Boton de cerrar sesion
-    if st.button("Cerrar sesion", use_container_width=True):
+    if st.button("Cerrar sesión", use_container_width=True):
         for key in ["authenticated", "user", "username", "role", "full_name"]:
             st.session_state.pop(key, None)
         st.rerun()
 
-    st.caption("Uso orientativo. No sustituye valoracion clinica.")
+    st.caption("Uso orientativo. No sustituye valoración clínica.")
 
 # ---------------------------------------------------------------------------
 # Renderizar pagina seleccionada

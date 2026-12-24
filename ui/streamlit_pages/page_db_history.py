@@ -23,11 +23,11 @@ def _section_stats() -> None:
     stats = db.get_stats()
     if stats["total"] == 0:
         return
-    st.subheader("Estadisticas globales")
+    st.subheader("Estadísticas globales")
     c1, c2, c3, c4, c5 = st.columns(5)
     c1.metric("Total triajes",  stats["total"])
     c2.metric("Urgentes",       stats["urgente"])
-    c3.metric("7 dias",         stats["7_dias"])
+    c3.metric("7 días",         stats["7_dias"])
     c4.metric("2 semanas",      stats["2_semanas"])
     c5.metric("Score medio",    stats["avg_score"])
 
@@ -42,18 +42,18 @@ def _section_list() -> None:
         st.caption(f"{len(rows)} resultado(s) para '{query}'")
     else:
         rows = db.get_all(limit=200)
-        st.caption(f"{len(rows)} triaje(s) en total (maximo 200)")
+        st.caption(f"{len(rows)} triaje(s) en total (máximo 200)")
 
     if not rows:
-        st.info("No hay triajes guardados todavia. Ejecuta uno en la pagina Triaje.")
+        st.info("No hay triajes guardados todavía. Ejecuta uno en la página Triaje.")
         return
 
     filter_bucket = st.selectbox(
         "Filtrar por prioridad",
-        ["Todos", "Urgente", "7 dias", "2 semanas"],
+        ["Todos", "Urgente", "7 días", "2 semanas"],
         index=0,
     )
-    bucket_map = {"Urgente": "urgente", "7 dias": "7_dias", "2 semanas": "2_semanas"}
+    bucket_map = {"Urgente": "urgente", "7 días": "7_dias", "2 semanas": "2_semanas"}
     if filter_bucket != "Todos":
         rows = [r for r in rows if r.final_bucket == bucket_map[filter_bucket]]
 
@@ -61,12 +61,12 @@ def _section_list() -> None:
         color = _BUCKET_COLOR.get(row.final_bucket, "#555")
         label = URGENCY_LABELS.get(row.final_bucket, row.final_bucket)
 
-        with st.expander(f"#{row.id} | {row.patient_name} | {row.patient_age} anos | {row.created_at} | {label}"):
+        with st.expander(f"#{row.id} | {row.patient_name} | {row.patient_age} años | {row.created_at} | {label}"):
             c1, c2, c3, c4 = st.columns(4)
             c1.metric("Score local",     row.local_score)
             c2.metric("Prioridad local", URGENCY_LABELS.get(row.local_bucket, row.local_bucket))
             c3.metric("Prioridad IA",    URGENCY_LABELS.get(row.ai_bucket, row.ai_bucket))
-            c4.metric("Dias wearable",   row.wearable_days)
+            c4.metric("Días wearable",   row.wearable_days)
 
             st.markdown(f"**AP/Especialista:** {row.rec}" +
                         (f" | Especialidad: {row.spec}" if row.spec and row.spec != "-" else ""))
@@ -93,7 +93,7 @@ def _section_list() -> None:
 
 
 def _section_management() -> None:
-    st.subheader("Gestion de datos")
+    st.subheader("Gestión de datos")
 
     if crypto_ok():
         st.success(
@@ -118,11 +118,7 @@ def _section_management() -> None:
 def run() -> None:
     init()
     db.init_db()
-    header = st.session_state.get("page_header")
-    if header:
-        header("Historial persistente")
-    else:
-        st.title("Historial persistente")
+    st.title("Consultas guardadas")
     st.caption("Todos los triajes se guardan cifrados en una base de datos SQLite local.")
     _section_stats()
     st.divider()

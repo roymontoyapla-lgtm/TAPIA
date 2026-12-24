@@ -21,14 +21,14 @@ from ..session import init
 # ---------------------------------------------------------------------------
 
 def _section_audit() -> None:
-    st.subheader("Registro de auditoria")
+    st.subheader("Registro de auditoría")
     stats = get_stats()
 
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Total acciones",    stats["total"])
-    c2.metric("Version algoritmo", ALGORITHM_VERSION)
+    c2.metric("Versión algoritmo", ALGORITHM_VERSION)
     c3.metric("Primera entrada",   stats["first"][:10] if stats["first"] != "N/D" else "N/D")
-    c4.metric("Ultima entrada",    stats["last"][:10]  if stats["last"]  != "N/D" else "N/D")
+    c4.metric("Última entrada",    stats["last"][:10]  if stats["last"]  != "N/D" else "N/D")
 
     if stats["by_action"]:
         st.markdown("**Acciones registradas:**")
@@ -41,7 +41,7 @@ def _section_audit() -> None:
     action_options = ["Todas"] + sorted(stats["by_action"].keys()) if stats["by_action"] else ["Todas"]
     col1, col2 = st.columns([2, 1])
     action_filter = col1.selectbox("Filtrar por accion", action_options)
-    limit         = col2.number_input("Mostrar ultimas", min_value=10, max_value=500, value=50, step=10)
+    limit         = col2.number_input("Mostrar últimas", min_value=10, max_value=500, value=50, step=10)
 
     rows = get_log(
         limit=int(limit),
@@ -49,10 +49,10 @@ def _section_audit() -> None:
     )
 
     if not rows:
-        st.info("No hay entradas en el registro de auditoria todavia.")
+        st.info("No hay entradas en el registro de auditoría todavía.")
         return
 
-    st.caption(f"Mostrando {len(rows)} entradas (mas recientes primero)")
+    st.caption(f"Mostrando {len(rows)} entradas (más recientes primero)")
 
     for r in rows:
         details = r.get("details", "") or ""
@@ -86,11 +86,11 @@ def _section_audit() -> None:
 # ---------------------------------------------------------------------------
 
 def _section_gdpr() -> None:
-    st.subheader("Gestion de consentimiento (RGPD)")
+    st.subheader("Gestión de consentimiento (RGPD)")
 
     patients = db.list_patients()
     if not patients:
-        st.info("No hay pacientes registrados todavia.")
+        st.info("No hay pacientes registrados todavía.")
         return
 
     patient_options = {p["name"]: p["id"] for p in patients}
@@ -108,7 +108,7 @@ def _section_gdpr() -> None:
             f"border-radius:6px;display:inline-block;'>{label}</div>",
             unsafe_allow_html=True,
         )
-        st.caption(f"Ultimo cambio: {status['timestamp'][:19]}")
+        st.caption(f"Último cambio: {status['timestamp'][:19]}")
     else:
         st.warning("No hay registro de consentimiento para este paciente.")
 
@@ -117,7 +117,7 @@ def _section_gdpr() -> None:
     st.markdown("**Datos almacenados (transparencia RGPD art. 13-14):**")
     c1, c2, c3 = st.columns(3)
     c1.metric("Triajes",          inv["triajes"])
-    c2.metric("Dias wearable",    inv["dias_wearable"])
+    c2.metric("Días wearable",    inv["dias_wearable"])
     c3.metric("Consentimientos",  inv["consentimientos"])
     st.caption(
         f"Wearable: {inv['wearable_desde']} a {inv['wearable_hasta']} | "
@@ -148,7 +148,7 @@ def _section_gdpr() -> None:
             "Exporta todos los datos del paciente en formato JSON "
             "(portabilidad de datos, RGPD art. 20)."
         )
-        if st.button("Generar exportacion"):
+        if st.button("Generar exportación"):
             json_str = export_patient_data(patient_id, selected_name)
             st.download_button(
                 "Descargar datos del paciente (.json)",
@@ -156,13 +156,13 @@ def _section_gdpr() -> None:
                 file_name=f"tapia_export_{selected_name.replace(' ','_')}.json",
                 mime="application/json",
             )
-            st.success("Exportacion generada. Haz clic en el boton para descargarla.")
+            st.success("Exportación generada. Haz clic en el botón para descargarla.")
 
     with tab3:
         st.error(
             "El derecho al olvido (RGPD art. 17) elimina PERMANENTEMENTE todos los datos "
             "del paciente: triajes, historial wearable y consentimientos. "
-            "Esta accion no se puede deshacer. Quedara un registro anonimo en la auditoria."
+            "Esta accion no se puede deshacer. Quedara un registro anonimo en la auditoría."
         )
         confirm = st.text_input(
             f"Escribe el nombre completo del paciente para confirmar: {selected_name}",
@@ -173,7 +173,7 @@ def _section_gdpr() -> None:
             result = erase_patient(patient_id, selected_name)
             st.success(
                 f"Datos eliminados: {result['triajes']} triajes, "
-                f"{result['wearable_days']} dias wearable, "
+                f"{result['wearable_days']} días wearable, "
                 f"{result['consentimientos']} consentimientos."
             )
             st.rerun()
@@ -187,24 +187,24 @@ def _section_algorithm_doc() -> None:
     st.subheader(f"Documentacion del algoritmo (v{ALGORITHM_VERSION})")
     st.markdown("""
     Este documento describe el algoritmo de triaje de TAPIA para su revision
-    clinica o ante comites de evaluacion.
+    clínica o ante comites de evaluación.
 
     ---
 
     **Proposito**
 
-    TAPIA es una herramienta de apoyo a la decision clinica para priorizar
-    citas en atencion primaria. Combina datos objetivos de wearable con un
+    TAPIA es una herramienta de apoyo a la decision clínica para priorizar
+    citas en atención primaria. Combina datos objetivos de wearable con un
     cuestionario subjetivo del paciente y una validacion mediante IA generativa.
-    No realiza diagnosticos ni sustituye la valoracion clinica.
+    No realiza diagnosticos ni sustituye la valoración clínica.
 
     ---
 
     **Fuentes de datos**
 
-    - Cuestionario clinico (fiebre, cefalea, estado general, descanso, ejercicio,
-      alimentacion, enfermedades preexistentes)
-    - Datos de wearable: FC reposo, pasos, minutos de ejercicio, horas de sueno,
+    - Cuestionario clínico (fiebre, cefalea, estado general, descanso, ejercicio,
+      alimentación, enfermedades preexistentes)
+    - Datos de wearable: FC reposo, pasos, minutos de ejercicio, horas de sueño,
       tasa respiratoria y HRV (soporta Fitbit, Garmin, Apple Health, Withings y formato nativo)
 
     ---
@@ -224,19 +224,19 @@ def _section_algorithm_doc() -> None:
     | Estado general regular (3/5) | +1 |
     | Descanso insuficiente (<=2/5) | +2 |
     | Descanso regular (3/5) | +1 |
-    | Ejercicio muy bajo (<=1 dia) | +2 |
-    | Ejercicio bajo (2-3 dias) | +1 |
-    | Sueno <6h >= 15 dias/mes | +3 |
-    | Sueno <6h 8-14 dias/mes | +2 |
-    | Actividad muy baja >= 15 dias/mes | +2 |
-    | Actividad muy baja 8-14 dias/mes | +1 |
-    | FC reposo >=90 bpm >= 5 dias/mes | +4 |
-    | FC reposo >=90 bpm 3-4 dias/mes | +3 |
-    | Sueno <6h >= 25 dias en 8 semanas | +1 |
+    | Ejercicio muy bajo (<=1 día) | +2 |
+    | Ejercicio bajo (2-3 días) | +1 |
+    | Sueño <6h >= 15 días/mes | +3 |
+    | Sueño <6h 8-14 días/mes | +2 |
+    | Actividad muy baja >= 15 días/mes | +2 |
+    | Actividad muy baja 8-14 días/mes | +1 |
+    | FC reposo >=90 bpm >= 5 días/mes | +4 |
+    | FC reposo >=90 bpm 3-4 días/mes | +3 |
+    | Sueño <6h >= 25 días en 8 semanas | +1 |
 
-    **Clasificacion por score:**
-    - Score >= 9: URGENTE (mismo dia o guardia)
-    - Score 5-8: 7 dias
+    **Clasificación por score:**
+    - Score >= 9: URGENTE (mismo día o guardia)
+    - Score 5-8: 7 días
     - Score < 5: 2 semanas
 
     ---
@@ -244,20 +244,20 @@ def _section_algorithm_doc() -> None:
     **Validacion por IA**
 
     El informe local se envia anonimizado a un modelo de lenguaje (Claude de Anthropic
-    u OpenAI GPT) con instrucciones estrictas de clasificacion. El modelo devuelve
-    su propia clasificacion de urgencia y posibles banderas rojas.
+    u OpenAI GPT) con instrucciones estrictas de clasificación. El modelo devuelve
+    su propia clasificación de urgencia y posibles banderas rojas.
 
-    La prioridad final adopta la postura mas conservadora (mas urgente) entre
-    la clasificacion local y la de la IA.
+    La prioridad final adopta la postura más conservadora (más urgente) entre
+    la clasificación local y la de la IA.
 
     ---
 
     **Limitaciones conocidas**
 
-    - Los umbrales clinicos son orientativos y no han sido validados en estudios
-      clinicos prospectivos.
+    - Los umbrales clínicos son orientativos y no han sido validados en estudios
+      clínicos prospectivos.
     - La fiabilidad de los datos de wearable depende del dispositivo y el uso correcto.
-    - La IA puede cometer errores; el medico siempre tiene la ultima palabra.
+    - La IA puede cometer errores; el médico siempre tiene la última palabra.
     - El sistema no detecta emergencias vitales (infarto, ictus, etc.);
       ante duda urgente llamar al 112.
 
@@ -267,7 +267,7 @@ def _section_algorithm_doc() -> None:
 
     - Nombre del paciente e informe cifrados en reposo (Fernet AES-128)
     - Nombre anonimizado antes de enviarse a la IA externa
-    - Registro de auditoria inmutable con version del algoritmo
+    - Registro de auditoría inmutable con versión del algoritmo
     - Consentimiento informado registrado por paciente
     - Derecho al olvido implementado (RGPD art. 17)
     """)
@@ -286,16 +286,16 @@ def _generate_algorithm_doc() -> str:
     from datetime import datetime
     lines = [
         f"TAPIA - Documentacion del Algoritmo de Triaje",
-        f"Version: {ALGORITHM_VERSION}",
+        f"Versión: {ALGORITHM_VERSION}",
         f"Generado: {datetime.now().strftime('%Y-%m-%d %H:%M')}",
         "",
         "PROPOSITO",
-        "Herramienta de apoyo a la decision clinica para priorizar citas en atencion primaria.",
-        "No realiza diagnosticos. No sustituye la valoracion clinica del profesional sanitario.",
+        "Herramienta de apoyo a la decision clínica para priorizar citas en atención primaria.",
+        "No realiza diagnosticos. No sustituye la valoración clínica del profesional sanitario.",
         "",
-        "CLASIFICACION DE URGENCIA",
+        "CLASIFICACIÓN DE URGENCIA",
         "Score >= 9 -> URGENTE",
-        "Score 5-8  -> 7 dias",
+        "Score 5-8  -> 7 días",
         "Score < 5  -> 2 semanas",
         "",
         "FACTORES DEL SCORE",
@@ -303,23 +303,23 @@ def _generate_algorithm_doc() -> str:
         "Fiebre: +3 | Fiebre + mal estado general: +2 (bonus)",
         "Estado general <=2/5: +3 | 3/5: +1",
         "Descanso <=2/5: +2 | 3/5: +1",
-        "Ejercicio <=1 dia: +2 | 2-3 dias: +1",
-        "Sueno <6h >=15 dias/mes: +3 | 8-14 dias: +2",
-        "Actividad muy baja >=15 dias/mes: +2 | 8-14 dias: +1",
-        "FC reposo >=90 bpm >=5 dias/mes: +4 | 3-4 dias: +3",
-        "Sueno <6h >=25 dias en 8 semanas: +1",
+        "Ejercicio <=1 día: +2 | 2-3 días: +1",
+        "Sueño <6h >=15 días/mes: +3 | 8-14 días: +2",
+        "Actividad muy baja >=15 días/mes: +2 | 8-14 días: +1",
+        "FC reposo >=90 bpm >=5 días/mes: +4 | 3-4 días: +3",
+        "Sueño <6h >=25 días en 8 semanas: +1",
         "",
         "VALIDACION IA",
         "El informe local se envia anonimizado al modelo de lenguaje configurado.",
-        "La prioridad final es la mas conservadora entre score local e IA.",
+        "La prioridad final es la más conservadora entre score local e IA.",
         "",
         "PRIVACIDAD",
         "Datos cifrados en reposo (Fernet AES-128).",
         "Nombre anonimizado antes de enviarse a IA externa.",
-        "Auditoria inmutable. Consentimiento por paciente. Derecho al olvido (RGPD art. 17).",
+        "Auditoría inmutable. Consentimiento por paciente. Derecho al olvido (RGPD art. 17).",
         "",
         "AVISO LEGAL",
-        "Informe orientativo. No sustituye valoracion clinica.",
+        "Informe orientativo. No sustituye valoración clínica.",
         "Ante emergencia vital llamar al 112.",
     ]
     return "\n".join(lines)
@@ -334,15 +334,11 @@ def run() -> None:
     init_audit_table()
     init_consent_table()
 
-    header = st.session_state.get("page_header")
-    if header:
-        header("Cumplimiento y auditoria")
-    else:
-        st.title("Cumplimiento y auditoria")
-    st.caption("RGPD, registro de auditoria y documentacion del algoritmo.")
+    st.title("Protección de datos")
+    st.caption("RGPD, registro de auditoría y documentación del algoritmo.")
 
     tab1, tab2, tab3 = st.tabs([
-        "Registro de auditoria",
+        "Registro de auditoría",
         "RGPD y consentimiento",
         "Documentacion del algoritmo",
     ])

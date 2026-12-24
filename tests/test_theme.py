@@ -51,8 +51,22 @@ class TestCSS:
         no deben usarse como selector (mencionarlas en un comentario si vale).
         """
         css = theme._css()
-        assert 'label[data-testid="stRadioOption"]' in css
+        assert 'section[data-testid="stSidebar"] .stButton > button' in css
         assert ".st-emotion-cache" not in css
+
+    def test_el_menu_no_depende_del_radio(self):
+        """
+        El menu lateral se dibuja con botones. El CSS del st.radio dependia de
+        la anidacion del DOM y se rompio al actualizar Streamlit; no debe volver.
+        """
+        css = theme._css()
+        assert "stRadioOption" not in css
+
+    def test_oculta_la_flecha_de_las_metricas(self):
+        """El delta se usa como contexto, no como variacion: sin flecha."""
+        css = theme._css()
+        assert 'stMetricDelta' in css
+        assert "display: none" in css
 
     def test_inject_escribe_el_estilo(self, monkeypatch):
         escrito = {}

@@ -51,16 +51,16 @@ def run() -> bool:
         )
 
         with st.form("login_form"):
-            st.subheader("Iniciar sesion")
+            st.subheader("Iniciar sesión")
             username = st.text_input("Usuario", placeholder="tu_usuario")
-            password = st.text_input("Contrasena", type="password", placeholder="••••••••")
+            password = st.text_input("Contraseña", type="password", placeholder="••••••••")
             submitted = st.form_submit_button(
                 "Entrar", type="primary", use_container_width=True
             )
 
         if submitted:
             if not username or not password:
-                st.error("Introduce usuario y contrasena.")
+                st.error("Introduce usuario y contraseña.")
                 return False
 
             user = login(username, password)
@@ -72,7 +72,7 @@ def run() -> bool:
                 st.session_state["full_name"]     = user.get("full_name") or user["username"]
                 st.rerun()
             else:
-                st.error("Usuario o contrasena incorrectos.")
+                st.error("Usuario o contraseña incorrectos.")
                 return False
 
         st.divider()

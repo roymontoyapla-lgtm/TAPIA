@@ -28,7 +28,7 @@ except ImportError:
 
 def _wearable_charts(patient_id: int) -> None:
     if not CHARTS_OK:
-        st.info("Instala plotly y pandas para ver las graficas.")
+        st.info("Instala plotly y pandas para ver las gráficas.")
         return
 
     records = db.get_wearable_history(patient_id)
@@ -55,13 +55,13 @@ def _wearable_charts(patient_id: int) -> None:
         df[col] = pd.to_numeric(df[col], errors="coerce")
     df = df.sort_values("fecha")
 
-    window = st.selectbox("Ventana temporal", ["Ultimos 30 dias","Ultimas 8 semanas","Todo el historial"])
-    if window == "Ultimos 30 dias":
+    window = st.selectbox("Ventana temporal", ["Últimos 30 días","Últimas 8 semanas","Todo el historial"])
+    if window == "Últimos 30 días":
         df = df[df["fecha"] >= df["fecha"].max() - pd.Timedelta(days=30)]
-    elif window == "Ultimas 8 semanas":
+    elif window == "Últimas 8 semanas":
         df = df[df["fecha"] >= df["fecha"].max() - pd.Timedelta(days=56)]
 
-    st.caption(f"{len(df)} dias | {df['fecha'].min().date()} a {df['fecha'].max().date()}")
+    st.caption(f"{len(df)} días | {df['fecha'].min().date()} a {df['fecha'].max().date()}")
 
     c1, c2 = st.columns(2)
     with c1:
@@ -82,8 +82,8 @@ def _wearable_charts(patient_id: int) -> None:
         colors2 = ["#c0392b" if v < 6 else "#27ae60" for v in df["sueno"].fillna(6)]
         fig3 = go.Figure()
         fig3.add_bar(x=df["fecha"], y=df["sueno"], marker_color=colors2)
-        fig3.add_hline(y=6, line_dash="dot", line_color="#e74c3c", annotation_text="Minimo 6h")
-        fig3.update_layout(title="Horas de sueno", height=280, margin=dict(t=40,b=20), plot_bgcolor="#fafafa")
+        fig3.add_hline(y=6, line_dash="dot", line_color="#e74c3c", annotation_text="Mínimo 6h")
+        fig3.update_layout(title="Horas de sueño", height=280, margin=dict(t=40,b=20), plot_bgcolor="#fafafa")
         st.plotly_chart(fig3, use_container_width=True)
 
         fig4 = go.Figure()
@@ -98,17 +98,13 @@ def run() -> None:
     init()
     db.init_db()
 
-    header = st.session_state.get("page_header")
-    if header:
-        header("Gestion de pacientes")
-    else:
-        st.title("Gestion de pacientes")
+    st.title("Gestión de pacientes")
     st.caption("Historial acumulado de wearable y triajes por paciente.")
 
     patients = db.list_patients()
 
     if not patients:
-        st.info("No hay pacientes registrados todavia. Ejecuta el primer triaje para crear un paciente.")
+        st.info("No hay pacientes registrados todavía. Ejecuta el primer triaje para crear un paciente.")
         return
 
     st.subheader(f"Pacientes registrados: {len(patients)}")
@@ -118,16 +114,16 @@ def run() -> None:
         triages = db.get_by_patient(p["id"])
 
         with st.expander(
-            f"{p['name']} | {p['age'] or '?'} anos | "
-            f"{stats['total_days']} dias wearable | "
+            f"{p['name']} | {p['age'] or '?'} años | "
+            f"{stats['total_days']} días wearable | "
             f"{len(triages)} triaje(s)"
         ):
             # Estadisticas wearable
             c1, c2, c3, c4 = st.columns(4)
-            c1.metric("Dias wearable",    stats["total_days"])
+            c1.metric("Días wearable",    stats["total_days"])
             c2.metric("Primer registro",  stats["first_date"][:10] if stats["first_date"] != "N/D" else "N/D")
-            c3.metric("Ultimo registro",  stats["last_date"][:10]  if stats["last_date"]  != "N/D" else "N/D")
-            c4.metric("Ultima importacion", stats["last_import"][:10] if stats["last_import"] != "N/D" else "N/D")
+            c3.metric("Último registro",  stats["last_date"][:10]  if stats["last_date"]  != "N/D" else "N/D")
+            c4.metric("Última importación", stats["last_import"][:10] if stats["last_import"] != "N/D" else "N/D")
 
             # Ultimos triajes
             if triages:
@@ -152,7 +148,7 @@ def run() -> None:
                         )
 
             # Graficas del historial wearable
-            st.markdown("**Graficas del historial wearable:**")
+            st.markdown("**Gráficas del historial wearable:**")
             _wearable_charts(p["id"])
 
             # Zona de borrado
@@ -165,6 +161,6 @@ def run() -> None:
                 result = db.delete_patient_data(p["id"])
                 st.success(
                     f"Eliminados: {result['triages']} triaje(s) y "
-                    f"{result['wearable_days']} dias de wearable."
+                    f"{result['wearable_days']} días de wearable."
                 )
                 st.rerun()
