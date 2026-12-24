@@ -51,9 +51,11 @@ def _paciente() -> int:
 class TestPreseleccion:
 
     def test_sin_paciente_el_formulario_sale_vacio(self, pagina):
-        previo = page_triage._paciente_preseleccionado()
-        assert previo == {}
-        info = page_triage._section_patient(previo)
+        datos = {}
+        page_triage._sincronizar_con_paciente_en_curso(datos)
+        assert datos == {}
+        page_triage._paso_paciente(datos)
+        info = page_triage._patient_info(datos)
         assert info.name == ""
         assert info.age == 45
 
@@ -61,16 +63,49 @@ class TestPreseleccion:
         pid = _paciente()
         pagina.session_state["paciente_id"] = pid
 
-        previo = page_triage._paciente_preseleccionado()
-        assert previo["name"] == "Ana Torres Vidal"
+        datos = {}
+        page_triage._sincronizar_con_paciente_en_curso(datos)
+        assert datos["paciente"]["name"] == "Ana Torres Vidal"
 
-        info = page_triage._section_patient(previo)
+        page_triage._paso_paciente(datos)
+        info = page_triage._patient_info(datos)
         assert (info.name, info.age, info.sex) == ("Ana Torres Vidal", 67, "F")
 
     def test_un_paciente_borrado_no_rompe_nada(self, pagina):
         pagina.session_state["paciente_id"] = 9999
-        assert page_triage._paciente_preseleccionado() == {}
-        assert page_triage._section_patient({}).name == ""
+        datos = {}
+        page_triage._sincronizar_con_paciente_en_curso(datos)
+        assert datos == {}
+        assert page_triage._patient_info(datos).name == ""
+
+    def test_sin_nombre_no_se_puede_avanzar(self, pagina):
+        datos = {}
+        error = page_triage._paso_paciente(datos)
+        assert error and "nombre" in error.lower()
+
+    def test_con_nombre_se_puede_avanzar(self, pagina):
+        datos = {}
+        pagina.respuestas[("text_input", "Nombre completo")] = "Ana Torres Vidal"
+        assert page_triage._paso_paciente(datos) is None
+
+    def test_cambiar_de_paciente_rehace_el_paso_uno(self, pagina):
+        """
+        Sin esto, llegar desde Pacientes con otro paciente dejaba el nombre
+        del anterior pegado en el formulario.
+        """
+        primero = db.get_or_create_patient("Primero Uno", 30, "M")
+        segundo = db.get_or_create_patient("Segundo Dos", 50, "F")
+
+        datos = {}
+        pagina.session_state["paciente_id"] = primero
+        page_triage._sincronizar_con_paciente_en_curso(datos)
+        assert datos["paciente"]["name"] == "Primero Uno"
+
+        pagina.session_state["paciente_id"] = segundo
+        pagina.session_state["tp_nombre"] = "Primero Uno"   # resto del widget
+        page_triage._sincronizar_con_paciente_en_curso(datos)
+        assert datos["paciente"]["name"] == "Segundo Dos"
+        assert "tp_nombre" not in pagina.session_state
 
     def test_otro_paciente_limpia_la_seleccion(self, pagina):
         pid = _paciente()
@@ -82,23 +117,16 @@ class TestPreseleccion:
         assert pagina.session_state["paciente_id"] is None
 
 
-class TestElAvisoVaFueraDelFormulario:
+class TestReglaDeFormularios:
     """
-    Es el fallo que tumbaba la pagina. El aviso tiene un boton, asi que no
-    puede dibujarse dentro del st.form.
+    El asistente ya no usa st.form, pero la regla sigue valiendo para
+    cualquier pagina: un boton dentro de un formulario tumba la pagina.
     """
 
-    def test_el_aviso_no_puede_estar_dentro_del_formulario(self, pagina):
+    def test_el_aviso_no_puede_estar_dentro_de_un_formulario(self, pagina):
         with pytest.raises(BotonEnFormulario):
-            with pagina.form("triage_form"):
+            with pagina.form("cualquiera"):
                 page_triage._aviso_paciente_en_curso({"name": "Ana Torres Vidal"})
-
-    def test_el_formulario_en_si_no_lleva_botones(self, pagina):
-        """_section_patient se dibuja dentro del form: no debe traer botones."""
-        pid = _paciente()
-        previo = {"name": "Ana Torres Vidal", "age": 67, "sex": "F", "id": pid}
-        with pagina.form("triage_form"):
-            page_triage._section_patient(previo)   # no debe levantar nada
 
     def test_el_doble_detecta_de_verdad_el_boton_en_formulario(self, pagina):
         with pytest.raises(BotonEnFormulario):

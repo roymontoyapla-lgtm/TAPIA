@@ -58,6 +58,7 @@ class FakeStreamlit:
         self.respuestas: Dict[Any, Any] = respuestas or {}
         self.textos: List[str] = []
         self.widgets: List[tuple] = []
+        self._ids: set = set()
         self.session_state = _Estado()
         self.reruns = 0
         self.en_formulario = False
@@ -66,18 +67,24 @@ class FakeStreamlit:
 
     def _registrar(self, tipo: str, etiqueta: Any = "", extra: Any = "",
                    key: Optional[str] = None) -> None:
-        if key is not None:
-            ident = ("key", key)
-        else:
-            ident = (tipo, str(etiqueta), str(extra))
-        if ident in self.widgets:
+        ident = ("key", key) if key is not None else (tipo, str(etiqueta), str(extra))
+        if ident in self._ids:
             raise DuplicateId(
                 f"Hay varios elementos {tipo} con el mismo ID automatico "
                 f"({etiqueta!r}). Pasa un argumento key distinto."
             )
-        self.widgets.append(ident)
+        self._ids.add(ident)
+        # (tipo, etiqueta, key): los tests filtran por tipo aunque haya key.
+        self.widgets.append((tipo, str(etiqueta), key))
 
-    def _valor(self, tipo: str, etiqueta: Any, por_defecto: Any) -> Any:
+    def _valor(self, tipo: str, etiqueta: Any, por_defecto: Any,
+               key: Optional[str] = None) -> Any:
+        """
+        Valor fijado por el test. Se puede pedir por clave ("key", "x"), por
+        tipo y etiqueta, o solo por etiqueta.
+        """
+        if key is not None and ("key", key) in self.respuestas:
+            return self.respuestas[("key", key)]
         if (tipo, etiqueta) in self.respuestas:
             return self.respuestas[(tipo, etiqueta)]
         return self.respuestas.get(etiqueta, por_defecto)
@@ -133,7 +140,7 @@ class FakeStreamlit:
 
     def form_submit_button(self, label="", **kwargs):
         self._registrar("form_submit_button", label, key=kwargs.get("key"))
-        return bool(self._valor("form_submit_button", label, False))
+        return bool(self._valor("form_submit_button", label, False, key=kwargs.get("key")))
     sidebar = property(lambda self: self)
 
     def tabs(self, etiquetas):
@@ -143,12 +150,12 @@ class FakeStreamlit:
 
     def text_input(self, label="", value="", key=None, **kwargs):
         self._registrar("text_input", label, key=key)
-        return self._valor("text_input", label, value)
+        return self._valor("text_input", label, value, key=key)
 
     def selectbox(self, label="", options=(), index=0, key=None, **kwargs):
         opciones = list(options)
         self._registrar("selectbox", label, opciones, key=key)
-        elegido = self._valor("selectbox", label, None)
+        elegido = self._valor("selectbox", label, None, key=key)
         if elegido is not None:
             return elegido
         if not opciones:
@@ -162,7 +169,7 @@ class FakeStreamlit:
                 "form_submit_button o sacalo del formulario."
             )
         self._registrar("button", label, key=key)
-        return bool(self._valor("button", label, False))
+        return bool(self._valor("button", label, False, key=key))
 
     def download_button(self, label="", data=None, key=None, **kwargs):
         if self.en_formulario:
@@ -174,19 +181,19 @@ class FakeStreamlit:
 
     def checkbox(self, label="", value=False, key=None, **kwargs):
         self._registrar("checkbox", label, key=key)
-        return bool(self._valor("checkbox", label, value))
+        return bool(self._valor("checkbox", label, value, key=key))
 
     def number_input(self, label="", value=0, key=None, **kwargs):
         self._registrar("number_input", label, key=key)
-        return self._valor("number_input", label, value)
+        return self._valor("number_input", label, value, key=key)
 
     def file_uploader(self, label="", key=None, **kwargs):
         self._registrar("file_uploader", label, key=key)
-        return self._valor("file_uploader", label, None)
+        return self._valor("file_uploader", label, None, key=key)
 
     def slider(self, label="", min_value=0, max_value=10, value=None, key=None, **kwargs):
         self._registrar("slider", label, key=key)
-        return self._valor("slider", label, value if value is not None else min_value)
+        return self._valor("slider", label, value if value is not None else min_value, key=key)
 
     # -- control de flujo ---------------------------------------------------
 

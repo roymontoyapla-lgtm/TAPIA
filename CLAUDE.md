@@ -46,7 +46,25 @@ versión Streamlit.
 
 ### Flujo del triaje (`ui/streamlit_pages/page_triage.py`)
 
-Es el orquestador principal; para entenderlo hay que leerlo junto a `core/triage.py`:
+Es el orquestador principal; para entenderlo hay que leerlo junto a `core/triage.py`.
+
+La pantalla es un **asistente de cuatro pasos** (`PASOS`): Paciente, Wearable,
+Cuestionario y Medidas. Cada paso es una funcion `_paso_x(datos)` que dibuja sus
+campos, los guarda en `session_state["triaje_datos"]` y devuelve el motivo por el
+que no se puede avanzar, o `None`. Dos reglas al tocarlo:
+
+- **No uses `st.form`.** El asistente necesita botones (Atras, Siguiente, volver a
+  un paso) y `st.button` no funciona dentro de un formulario.
+- **Guarda los valores en `datos`, no solo en el widget.** Streamlit borra el estado
+  de un widget que deja de dibujarse, asi que las respuestas de un paso se perderian
+  al pasar al siguiente.
+
+El resultado se calcula en `_calcular_triaje()` (sin interfaz) y se guarda en
+`session_state["triaje_resultado"]`, de donde `run()` lo vuelve a pintar en cada
+pasada. Antes solo existia en la pasada en la que se pulsaba "Ejecutar": al pulsar
+cualquier descarga, la pagina se redibujaba y el informe desaparecia.
+
+El calculo:
 
 1. Formulario → `PatientInfo` y `Questionnaire` (`core/models.py`).
 2. Wearable → `wearables/detector.py` normaliza a dicts de TAPIA →
@@ -57,9 +75,11 @@ Es el orquestador principal; para entenderlo hay que leerlo junto a `core/triage
 4. Sumandos opcionales: `core/lab_analyzer.lab_urgency_score()` y
    `core/anthropometry.obesity_urgency_score()` añaden puntos y motivos.
 5. IA: `ai/gpt_client.get_ai_urgency()` recibe un informe preliminar y devuelve su bucket.
-6. `merge_buckets()` se queda siempre con **el más urgente** de local e IA; después el
-   score combinado puede escalar aún más la prioridad. La estrategia es deliberadamente
-   conservadora: no la relajes sin pedirlo.
+6. `merge_buckets()` se queda siempre con **el más urgente** de local e IA; después
+   `_escalar_por_score()` puede subirla aún más según el score combinado
+   (umbrales `ESCALA_7_DIAS` y `ESCALA_URGENTE`). La estrategia es deliberadamente
+   conservadora —solo sube, nunca baja— y está fijada en
+   `tests/test_triaje_pasos.py::TestEscaladoPorScore`: no la relajes sin pedirlo.
 7. `core/report.build_report()` arma el informe de texto, que se guarda cifrado y se
    exporta a PDF.
 

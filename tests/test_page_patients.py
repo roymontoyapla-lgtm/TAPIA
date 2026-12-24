@@ -80,7 +80,7 @@ class TestVariosPacientes:
         _sembrar(3)
         page_patients.run()
         ventanas = [w for w in pagina.widgets
-                    if w[0] == "key" and str(w[1]).startswith("ventana_")]
+                    if w[0] == "selectbox" and str(w[2]).startswith("ventana_")]
         assert len(ventanas) == 1, (
             "Se dibuja una grafica por paciente: con muchos pacientes la "
             "pagina tarda muchisimo y vuelve el problema de los IDs."

@@ -69,76 +69,138 @@ def _aviso_paciente_en_curso(previo: dict) -> None:
         st.rerun()
 
 
-def _section_patient(previo: dict) -> PatientInfo:
-    st.subheader("Datos del paciente")
+SEXOS = ["M", "F", "Otro"]
 
-    sexos = ["M", "F", "Otro"]
+
+def _paso_paciente(datos: dict) -> Optional[str]:
+    """Paso 1. Devuelve el motivo por el que no se puede avanzar, o None."""
+    guardado = datos.setdefault("paciente", {})
+
     c1, c2, c3 = st.columns([3, 1, 1])
-    name = c1.text_input("Nombre completo",
-                         value=previo.get("name", ""),
-                         placeholder="Ej. Maria Lopez Garcia")
-    age  = c2.number_input("Edad", min_value=1, max_value=129,
-                           value=int(previo.get("age") or 45), step=1)
-    sex  = c3.selectbox("Sexo", sexos,
-                        index=sexos.index(previo["sex"])
-                        if previo.get("sex") in sexos else 0)
-    return PatientInfo(name=name.strip(), age=int(age), sex=sex)
+    nombre = c1.text_input(
+        "Nombre completo", value=guardado.get("name", ""),
+        placeholder="Ej. Maria Lopez Garcia", key="tp_nombre",
+    )
+    edad = c2.number_input(
+        "Edad", min_value=1, max_value=129,
+        value=int(guardado.get("age") or 45), step=1, key="tp_edad",
+    )
+    sexo = c3.selectbox(
+        "Sexo", SEXOS,
+        index=SEXOS.index(guardado["sex"]) if guardado.get("sex") in SEXOS else 0,
+        key="tp_sexo",
+    )
+
+    guardado.update({"name": nombre.strip(), "age": int(edad), "sex": sexo})
+    if not guardado["name"]:
+        return "Escribe el nombre del paciente para continuar."
+    return None
 
 
-def _section_questionnaire() -> Questionnaire:
-    st.subheader("Cuestionario clínico")
+def _paso_cuestionario(datos: dict) -> Optional[str]:
+    """Paso 3. Sin validacion: todas las respuestas tienen valor por defecto."""
+    g = datos.setdefault("cuestionario", {})
+
     c1, c2 = st.columns(2)
     with c1:
-        fever    = st.checkbox("Fiebre actual")
-        headache = st.checkbox("Dolor de cabeza en el último mes")
+        g["fever"] = st.checkbox(
+            "Fiebre actual", value=bool(g.get("fever")), key="tq_fiebre")
+        g["headache"] = st.checkbox(
+            "Dolor de cabeza en el último mes",
+            value=bool(g.get("headache")), key="tq_cabeza")
     with c2:
-        general = st.slider("Estado general percibido", 1, 5, 3, help="1=muy mal | 5=excelente")
-        rest    = st.slider("Calidad del descanso",     1, 5, 3, help="1=muy mal | 5=excelente")
+        g["general"] = st.slider(
+            "Estado general percibido", 1, 5, int(g.get("general", 3)),
+            help="1=muy mal | 5=excelente", key="tq_general")
+        g["rest"] = st.slider(
+            "Calidad del descanso", 1, 5, int(g.get("rest", 3)),
+            help="1=muy mal | 5=excelente", key="tq_descanso")
     c3, c4 = st.columns(2)
     with c3:
-        exdays = st.number_input("Días de ejercicio (últimas semanas)", min_value=0, max_value=60, value=3)
+        g["exdays"] = st.number_input(
+            "Días de ejercicio (últimas semanas)", min_value=0, max_value=60,
+            value=int(g.get("exdays", 3)), key="tq_ejercicio")
     with c4:
-        diet = st.text_input("Estilo de alimentación", placeholder="mediterránea, vegetariana...")
-    chronic = st.text_input(
-        "Enfermedades crónicas o preexistentes",
-        placeholder="Diabetes, hipertensión... (vacío si ninguna)",
-    )
+        g["diet"] = st.text_input(
+            "Estilo de alimentación", value=g.get("diet", ""),
+            placeholder="mediterránea, vegetariana...", key="tq_dieta")
+    g["chronic"] = st.text_input(
+        "Enfermedades crónicas o preexistentes", value=g.get("chronic", ""),
+        placeholder="Diabetes, hipertensión... (vacío si ninguna)", key="tq_cronicas")
+    return None
+
+
+def _patient_info(datos: dict) -> PatientInfo:
+    g = datos.get("paciente", {})
+    return PatientInfo(name=g.get("name", ""), age=int(g.get("age") or 45),
+                       sex=g.get("sex", "M"))
+
+
+def _questionnaire(datos: dict) -> Questionnaire:
+    g = datos.get("cuestionario", {})
     return Questionnaire(
-        headache_last_month=headache, fever=fever,
-        general_feeling=int(general), diet_style=diet.strip(),
-        rested_enough=int(rest), exercise_days_last_weeks=int(exdays),
-        other_notes=chronic.strip(),
+        headache_last_month=bool(g.get("headache")), fever=bool(g.get("fever")),
+        general_feeling=int(g.get("general", 3)),
+        diet_style=str(g.get("diet", "")).strip(),
+        rested_enough=int(g.get("rest", 3)),
+        exercise_days_last_weeks=int(g.get("exdays", 3)),
+        other_notes=str(g.get("chronic", "")).strip(),
     )
 
 
-def _section_anthropometry():
+def _paso_medidas(datos: dict) -> Optional[str]:
     """
-    Peso, altura y circunferencia abdominal (opcional).
-    Devuelve dict {weight_kg, height_cm, waist_cm} con None si no se rellena.
+    Paso 4: antropometria y analiticas. Todo opcional, y se dice.
     """
-    st.subheader("Antropometría (opcional)")
-    st.caption("Estos datos permiten calcular el IMC y el riesgo cardiovascular por obesidad abdominal.")
+    g = datos.setdefault("medidas", {})
+
+    st.markdown("**Antropometría**")
+    st.caption("Permite calcular el IMC y el riesgo cardiovascular por obesidad abdominal.")
     c1, c2, c3 = st.columns(3)
     with c1:
-        weight = st.number_input(
-            "Peso (kg)", min_value=0.0, max_value=400.0, value=0.0, step=0.5,
-            help="Dejar en 0 si no se quiere indicar.",
-        )
+        peso = st.number_input(
+            "Peso (kg)", min_value=0.0, max_value=400.0,
+            value=float(g.get("weight_kg") or 0.0), step=0.5,
+            help="Dejar en 0 si no se quiere indicar.", key="tm_peso")
     with c2:
-        height = st.number_input(
-            "Altura (cm)", min_value=0.0, max_value=250.0, value=0.0, step=1.0,
-            help="Dejar en 0 si no se quiere indicar.",
-        )
+        altura = st.number_input(
+            "Altura (cm)", min_value=0.0, max_value=250.0,
+            value=float(g.get("height_cm") or 0.0), step=1.0,
+            help="Dejar en 0 si no se quiere indicar.", key="tm_altura")
     with c3:
-        waist = st.number_input(
-            "Circunferencia abdominal (cm)", min_value=0.0, max_value=250.0, value=0.0, step=1.0,
+        cintura = st.number_input(
+            "Circunferencia abdominal (cm)", min_value=0.0, max_value=250.0,
+            value=float(g.get("waist_cm") or 0.0), step=1.0,
             help="Medida a la altura del ombligo. Dejar en 0 si no se quiere indicar.",
-        )
-    return {
-        "weight_kg": weight if weight > 0 else None,
-        "height_cm": height if height > 0 else None,
-        "waist_cm":  waist  if waist  > 0 else None,
-    }
+            key="tm_cintura")
+
+    g["weight_kg"] = peso    if peso    > 0 else None
+    g["height_cm"] = altura  if altura  > 0 else None
+    g["waist_cm"]  = cintura if cintura > 0 else None
+
+    st.divider()
+    st.markdown("**Análisis clínicos**")
+    st.caption(
+        "Sube una o varias fotos de tu análisis de sangre u orina "
+        "(si el informe tiene varias páginas, sube cada página en orden)."
+    )
+    imagenes = st.file_uploader(
+        "Imágenes del análisis (JPG, PNG) - puedes seleccionar varias",
+        type=["jpg", "jpeg", "png"],
+        key="lab_image_upload",
+        accept_multiple_files=True,
+    )
+    if imagenes:
+        st.caption(f"{len(imagenes)} página(s) seleccionada(s): "
+                   + ", ".join(f.name for f in imagenes))
+    return None
+
+
+def _anthro_input(datos: dict) -> dict:
+    g = datos.get("medidas", {})
+    return {"weight_kg": g.get("weight_kg"),
+            "height_cm": g.get("height_cm"),
+            "waist_cm":  g.get("waist_cm")}
 
 
 def _section_cloud_sync(patient, patient_id) -> None:
@@ -248,7 +310,6 @@ def _section_wearable(patient):
     `patient` es un PatientInfo con name, age y sex ya rellenados en el formulario.
     """
     patient_name = patient.name
-    st.subheader("Datos del wearable")
 
     with st.expander("Formatos soportados"):
         for name, desc in ADAPTER_NAMES.items():
@@ -385,6 +446,31 @@ def _section_wearable(patient):
         return None, None, None, None, patient_id
 
 
+def _paso_wearable(datos: dict) -> Optional[str]:
+    """
+    Paso 2. Deja en `datos` lo que necesita el calculo y devuelve el motivo
+    por el que no se puede avanzar, o None.
+    """
+    registros, w30, w56, adaptador, patient_id = _section_wearable(_patient_info(datos))
+
+    datos["wearable"] = {
+        "registros":  registros,
+        "w30":        w30,
+        "w56":        w56,
+        "adaptador":  adaptador,
+        "patient_id": patient_id,
+    }
+    if patient_id:
+        paciente = _patient_info(datos)
+        db.update_patient_info(patient_id, paciente.age, paciente.sex)
+
+    if registros is None or w30 is None:
+        return ("Sin datos del wearable no se puede puntuar el triaje. "
+                "Sube un fichero, cárgalo desde Dropbox, o elige un paciente "
+                "que ya tenga historial guardado.")
+    return None
+
+
 def _preview_wearable(w) -> None:
     def _v(val, unit=""): return f"{val}{unit}" if val is not None else "N/D"
     c1, c2, c3, c4 = st.columns(4)
@@ -448,7 +534,7 @@ def _lifestyle_tab(plan) -> None:
 
     st.caption(
         "Plan orientativo según las directrices de la OMS. "
-        "En la página 'Plan de salud' puede ampliarse, redactarse con IA y descargarse."
+        "En la página 'Alimentación y ejercicio' puede ampliarse, redactarse con IA y descargarse."
     )
     with st.expander("Ver el plan completo"):
         st.code(render_plan_text(plan), language=None)
@@ -485,8 +571,8 @@ def _section_result(patient, q, w30, w56, rec, spec, reasons,
                   delta=URGENCY_LABELS[local_bucket], delta_color="off")
 
     tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
-        "Motivos de score", "Justificacion IA", "Análisis clínico",
-        "Antropometría", "Plan de salud", "Informe completo",
+        "Motivos de score", "Justificación IA", "Análisis clínico",
+        "Antropometría", "Alimentación y ejercicio", "Informe completo",
     ])
     with tab1:
         st.markdown("**Factores del score:**")
@@ -623,211 +709,344 @@ def _download_buttons(report, patient, final_bucket, local_score, local_bucket,
             st.info("Instala reportlab para habilitar la descarga en PDF.")
 
 
+# ---------------------------------------------------------------------------
+# Asistente por pasos
+#
+# Antes era un unico formulario con cuatro bloques, la subida del wearable
+# DEBAJO del boton de enviar y ninguna pista de cuanto quedaba ni de que era
+# obligatorio. Ahora cada paso pide una cosa, dice si es opcional y no deja
+# seguir sin lo imprescindible.
+# ---------------------------------------------------------------------------
+
+PASO      = "triaje_paso"
+ALCANZADO = "triaje_alcanzado"
+DATOS     = "triaje_datos"
+RESULTADO = "triaje_resultado"
+
+PASOS = [
+    ("Paciente",     "Nombre, edad y sexo",                 _paso_paciente),
+    ("Wearable",     "De dónde salen los datos de actividad", _paso_wearable),
+    ("Cuestionario", "Síntomas y hábitos",                _paso_cuestionario),
+    ("Medidas",      "Antropometría y análisis (opcional)", _paso_medidas),
+]
+
+
+def _datos() -> dict:
+    return st.session_state.setdefault(DATOS, {})
+
+
+def _ir_al_paso(n: int) -> None:
+    st.session_state[PASO] = n
+    st.session_state[ALCANZADO] = max(st.session_state.get(ALCANZADO, 0), n)
+    st.rerun()
+
+
+def _reiniciar_asistente() -> None:
+    """Empieza un triaje nuevo sin arrastrar respuestas del anterior."""
+    for clave in (PASO, ALCANZADO, DATOS, RESULTADO):
+        st.session_state.pop(clave, None)
+    for clave in [k for k in list(st.session_state)
+                  if k.startswith(("tp_", "tq_", "tm_"))]:
+        st.session_state.pop(clave, None)
+    st.session_state.pop("lab_image_upload", None)
+
+
+def _sincronizar_con_paciente_en_curso(datos: dict) -> None:
+    """
+    Si se llega desde Pacientes con otro paciente, se rellena el paso 1 con
+    sus datos. Sin esto, el nombre precargado se quedaba pegado al anterior.
+    """
+    previo = _paciente_preseleccionado()
+    if not previo:
+        return
+    guardado = datos.get("paciente") or {}
+    if guardado.get("id") == previo["id"]:
+        return
+    datos["paciente"] = {
+        "id":   previo["id"],
+        "name": previo.get("name", ""),
+        "age":  int(previo.get("age") or 45),
+        "sex":  previo.get("sex") if previo.get("sex") in SEXOS else "M",
+    }
+    for clave in ("tp_nombre", "tp_edad", "tp_sexo"):
+        st.session_state.pop(clave, None)
+
+
+def _barra_pasos(actual: int, alcanzado: int) -> None:
+    """
+    Donde estoy y cuanto queda. Los pasos ya visitados son clicables: volver
+    a cambiar una respuesta no obliga a rehacer el camino.
+    """
+    # Contenedor horizontal con salto de linea en vez de columnas: en el
+    # movil cuatro columnas se apilan y la cabecera se come media pantalla.
+    with st.container(key="barra_pasos", horizontal=True, wrap=True):
+        for i, (nombre, _, _) in enumerate(PASOS):
+            marca = "✓ " if i < alcanzado and i != actual else ""
+            if st.button(f"{marca}{i + 1}. {nombre}",
+                         key=f"ir_paso_{i}",
+                         type="primary" if i == actual else "secondary",
+                         disabled=i > alcanzado):
+                _ir_al_paso(i)
+    st.caption(f"Paso {actual + 1} de {len(PASOS)}")
+
+
+def _navegacion(actual: int, error: Optional[str]) -> None:
+    """Atras / Siguiente, o el boton de ejecutar en el ultimo paso."""
+    st.divider()
+    ultimo = actual == len(PASOS) - 1
+    c1, c2 = st.columns([1, 2])
+
+    if actual > 0 and c1.button("Atrás", use_container_width=True):
+        _ir_al_paso(actual - 1)
+
+    etiqueta = "Ejecutar triaje" if ultimo else "Siguiente"
+    if c2.button(etiqueta, type="primary", use_container_width=True,
+                 key=f"siguiente_{actual}"):
+        if error:
+            st.error(error)
+            return
+        if ultimo:
+            _ejecutar_y_guardar(_datos())
+            st.rerun()
+        else:
+            _ir_al_paso(actual + 1)
+
+
+def _ejecutar_y_guardar(datos: dict) -> None:
+    """
+    Calcula el triaje y guarda el resultado en la sesion.
+
+    Guardarlo importa: antes el resultado solo existia en la pasada en la que
+    se pulsaba 'Ejecutar', asi que al pulsar cualquier descarga la pagina se
+    redibujaba y el informe desaparecia de la pantalla.
+    """
+    try:
+        st.session_state[RESULTADO] = _calcular_triaje(datos)
+    except Exception as e:
+        st.session_state[RESULTADO] = {"error": str(e)}
+
+
 def run() -> None:
     init()
     db.init_db()
 
     st.title("Triaje de paciente")
+
+    # Resultado: ocupa la pantalla entera hasta que se pida otro triaje.
+    resultado = st.session_state.get(RESULTADO)
+    if resultado:
+        if resultado.get("error"):
+            st.error(f"Error durante el triaje: {resultado['error']}")
+            if st.button("Volver al formulario"):
+                st.session_state.pop(RESULTADO, None)
+                st.rerun()
+            return
+        if st.button("Nuevo triaje"):
+            _reiniciar_asistente()
+            st.rerun()
+        _section_result(**resultado["args"])
+        return
+
     st.caption(
-        "Sube el JSON del wearable (últimos 6 meses). "
-        "TAPIA acumula los datos automáticamente y evita duplicados."
+        "Cuatro pasos. Solo el paciente y los datos del wearable son "
+        "obligatorios; lo demás afina la prioridad."
     )
 
-    previo = _paciente_preseleccionado()
-    _aviso_paciente_en_curso(previo)
+    datos = _datos()
+    _sincronizar_con_paciente_en_curso(datos)
+    _aviso_paciente_en_curso(_paciente_preseleccionado())
 
-    with st.form("triage_form"):
-        patient = _section_patient(previo)
-        st.divider()
-        q = _section_questionnaire()
-        st.divider()
-        anthro_input = _section_anthropometry()
-        st.divider()
-        st.divider()
-        st.subheader("Análisis clínicos (opcional)")
-        st.caption(
-            "Sube una o varias fotos de tu análisis de sangre u orina "
-            "(por ejemplo, si el informe tiene varias páginas, sube cada página en orden)."
+    actual = int(st.session_state.get(PASO, 0))
+    actual = min(max(actual, 0), len(PASOS) - 1)
+    alcanzado = max(int(st.session_state.get(ALCANZADO, 0)), actual)
+
+    _barra_pasos(actual, alcanzado)
+
+    nombre, explicacion, pintar = PASOS[actual]
+    st.subheader(nombre)
+    st.caption(explicacion)
+    error = pintar(datos)
+    _navegacion(actual, error)
+
+
+# Umbrales de escalado por score combinado (local + analitica + obesidad).
+# La estrategia es deliberadamente conservadora: solo sube la prioridad,
+# nunca la baja. No la relajes sin que lo pidan.
+ESCALA_URGENTE = 9
+ESCALA_7_DIAS  = 5
+
+
+def _escalar_por_score(bucket: str, combined_score: int) -> str:
+    """Sube la prioridad si el score combinado es alto. Nunca la baja."""
+    if combined_score >= ESCALA_URGENTE and bucket != "urgente":
+        return "urgente"
+    if combined_score >= ESCALA_7_DIAS and bucket == "2_semanas":
+        return "7_dias"
+    return bucket
+
+
+def _calcular_triaje(datos: dict) -> dict:
+    """
+    Todo el calculo, separado de la interfaz. Devuelve los argumentos con los
+    que se dibuja el resultado, para poder volver a pintarlo sin recalcular.
+    """
+    patient   = _patient_info(datos)
+    q         = _questionnaire(datos)
+    anthro_input = _anthro_input(datos)
+    wearable  = datos.get("wearable", {})
+    w30, w56  = wearable.get("w30"), wearable.get("w56")
+    patient_id = wearable.get("patient_id")
+
+    with st.spinner("Ejecutando triaje y consultando IA..."):
+        rec, spec, reasons = triage_ap_vs_specialist(q, w30, w56)
+        local_bucket, local_score, local_motivos = urgency_score_and_bucket(
+            patient, q, w30, w56)
+        pre = build_report(
+            patient, q, w30, w56, rec, spec, reasons,
+            local_bucket, local_score, local_motivos,
+            {"urgency": "2_semanas", "justification": "", "red_flags": []},
+            local_bucket,
         )
-        lab_images = st.file_uploader(
-            "Imagenes del análisis (JPG, PNG) - puedes seleccionar varias",
-            type=["jpg", "jpeg", "png"],
-            key="lab_image_upload",
-            accept_multiple_files=True,
+
+        lab_data, lab_score, lab_motivos = _leer_analiticas(patient_id)
+
+        obesity_score, obesity_motivos, bmi, bmi_cat, waist_cat = obesity_urgency_score(
+            anthro_input.get("weight_kg"), anthro_input.get("height_cm"),
+            anthro_input.get("waist_cm"), patient.sex,
         )
-        if lab_images:
-            st.caption(f"{len(lab_images)} página(s) seleccionada(s): " +
-                      ", ".join(f.name for f in lab_images))
+        anthro_data = {**anthro_input, "bmi": bmi,
+                       "bmi_category": bmi_cat, "waist_category": waist_cat}
+        if obesity_motivos:
+            local_motivos.extend([f"[Antropometría] {m}" for m in obesity_motivos])
 
-        submitted = st.form_submit_button(
-            "Ejecutar triaje", type="primary", use_container_width=True
+        ai = get_ai_urgency(pre, patient_name=patient.name)
+
+        combined_score = local_score + lab_score + obesity_score
+        if lab_motivos:
+            local_motivos.extend([f"[Lab] {m}" for m in lab_motivos])
+
+        final_bucket = _escalar_por_score(
+            merge_buckets(local_bucket, ai.get("urgency", "2_semanas")),
+            combined_score,
         )
 
-    wearable_result = _section_wearable(patient)
-    records, w30, w56, adapter_name, patient_id = wearable_result
+        report = build_report(
+            patient, q, w30, w56, rec, spec, reasons,
+            local_bucket, local_score, local_motivos, ai, final_bucket,
+            anthro=anthro_data,
+        )
 
-    # Sincroniza edad/sexo del paciente en BD con lo indicado en el formulario
-    # (autorrepara registros antiguos que se guardaron sin estos datos)
+        if patient_id:
+            db.save_anthropometry(
+                patient_id=patient_id,
+                weight_kg=anthro_data.get("weight_kg"),
+                height_cm=anthro_data.get("height_cm"),
+                waist_cm=anthro_data.get("waist_cm"),
+                bmi=anthro_data.get("bmi"),
+                bmi_category=anthro_data.get("bmi_category", ""),
+                waist_category=anthro_data.get("waist_category", ""),
+            )
+
+        lifestyle_plan = _plan_de_vida(
+            patient, q, anthro_data, w30, lab_data, final_bucket, patient_id)
+
+        save_triage(TriageRecord(
+            timestamp=datetime.now().strftime("%Y-%m-%d %H:%M"),
+            patient_name=patient.name, patient_age=patient.age,
+            patient_sex=patient.sex, local_bucket=local_bucket,
+            local_score=local_score, final_bucket=final_bucket,
+            ai_bucket=ai.get("urgency", "2_semanas"),
+            ai_model=ai.get("_model_used", "N/D"),
+            rec=rec, spec=spec, report_text=report, wearable_days=w30.days,
+        ))
+        db.save_triage(
+            patient_name=patient.name, patient_age=patient.age,
+            patient_sex=patient.sex, local_bucket=local_bucket,
+            local_score=local_score, final_bucket=final_bucket,
+            ai_bucket=ai.get("urgency", "2_semanas"),
+            ai_model=ai.get("_model_used", ""),
+            rec=rec, spec=spec, wearable_days=w30.days, report_text=report,
+            patient_id=patient_id,
+        )
+        # Deja el paciente en curso: el plan y el informe lo preseleccionan.
+        set_patient(patient_id)
+
+        log(
+            Action.TRIAGE_RUN,
+            patient_id=patient_id, final_bucket=final_bucket,
+            local_score=local_score, ai_model=ai.get("_model_used", ""),
+            details=f"dias_wearable={w30.days}",
+        )
+
+    return {"args": dict(
+        patient=patient, q=q, w30=w30, w56=w56, rec=rec, spec=spec,
+        reasons=reasons, local_bucket=local_bucket, local_score=local_score,
+        local_motivos=local_motivos, ai=ai, final_bucket=final_bucket,
+        report=report, lab_data=lab_data, lab_score=lab_score,
+        anthro_data=anthro_data, obesity_score=obesity_score,
+        lifestyle_plan=lifestyle_plan,
+    )}
+
+
+def _leer_analiticas(patient_id):
+    """Fotos de analitica -> valores y puntos. Sin fotos, no hace nada."""
+    imagenes = st.session_state.get("lab_image_upload")
+    if not imagenes:
+        return {}, 0, []
+
+    n = len(imagenes)
+    with st.spinner(f"Leyendo análisis clínico con IA ({n} página{'s' if n > 1 else ''})..."):
+        payload = []
+        for f in imagenes:
+            mime = "image/jpeg" if f.name.lower().endswith((".jpg", ".jpeg")) else "image/png"
+            payload.append((f.read(), mime))
+        lab_data = extract_lab_values(payload)
+
+    if not lab_data.get("_success"):
+        st.warning(f"No se pudo leer el análisis: {lab_data.get('_error', '')}")
+        return lab_data, 0, []
+
+    lab_score, lab_motivos = lab_urgency_score(lab_data)
     if patient_id:
-        db.update_patient_info(patient_id, patient.age, patient.sex)
+        import json as _json
+        save_lab_result(
+            patient_id=patient_id,
+            raw_json=_json.dumps(lab_data, ensure_ascii=False),
+            fecha=lab_data.get("fecha_analisis"),
+            laboratorio=lab_data.get("laboratorio"),
+            score_lab=lab_score,
+        )
+    hechas = lab_data.get("_pages_processed", n)
+    st.success(
+        f"Análisis leído correctamente ({hechas} página{'s' if hechas > 1 else ''}). "
+        f"Valores fuera de rango: {len(lab_data.get('valores_fuera_rango', []))}"
+    )
+    return lab_data, lab_score, lab_motivos
 
-    if submitted:
-        if not patient.name:
-            st.error("El nombre del paciente no puede estar vacío.")
-            return
-        if records is None or w30 is None:
-            st.error("No hay datos del wearable disponibles. Sube un fichero JSON o asegurate de que el paciente tiene historial guardado.")
-            return
 
-        with st.spinner("Ejecutando triaje y consultando IA..."):
-            try:
-                rec, spec, reasons = triage_ap_vs_specialist(q, w30, w56)
-                local_bucket, local_score, local_motivos = urgency_score_and_bucket(patient, q, w30, w56)
-                pre = build_report(
-                    patient, q, w30, w56, rec, spec, reasons,
-                    local_bucket, local_score, local_motivos,
-                    {"urgency": "2_semanas", "justification": "", "red_flags": []}, local_bucket,
-                )
-                # Procesar analisis clinico si se subio imagen
-                lab_data  = {}
-                lab_score = 0
-                lab_motivos = []
-                lab_images_uploaded = st.session_state.get("lab_image_upload")
-                if lab_images_uploaded:
-                    n_pages = len(lab_images_uploaded)
-                    spinner_msg = (
-                        f"Leyendo análisis clínico con IA ({n_pages} página{'s' if n_pages>1 else ''})..."
-                    )
-                    with st.spinner(spinner_msg):
-                        images_payload = []
-                        for f in lab_images_uploaded:
-                            mime = "image/jpeg" if f.name.lower().endswith((".jpg",".jpeg")) else "image/png"
-                            images_payload.append((f.read(), mime))
-                        lab_data = extract_lab_values(images_payload)
-                        if lab_data.get("_success"):
-                            lab_score, lab_motivos = lab_urgency_score(lab_data)
-                            if patient_id:
-                                import json as _json
-                                save_lab_result(
-                                    patient_id=patient_id,
-                                    raw_json=_json.dumps(lab_data, ensure_ascii=False),
-                                    fecha=lab_data.get("fecha_analisis"),
-                                    laboratorio=lab_data.get("laboratorio"),
-                                    score_lab=lab_score,
-                                )
-                            pages_done = lab_data.get("_pages_processed", n_pages)
-                            st.success(
-                                f"Análisis leido correctamente ({pages_done} página{'s' if pages_done>1 else ''}). "
-                                f"Valores fuera de rango: {len(lab_data.get('valores_fuera_rango', []))}"
-                            )
-                        else:
-                            st.warning(f"No se pudo leer el análisis: {lab_data.get('_error', '')}")
+def _plan_de_vida(patient, q, anthro_data, w30, lab_data, final_bucket, patient_id):
+    """El plan no puede tumbar el triaje: si falla, se avisa y se sigue."""
+    try:
+        plan = build_lifestyle_plan(
+            patient=patient, q=q, anthro=anthro_data, w30=w30,
+            lab_data=lab_data or None, final_bucket=final_bucket,
+        )
+    except Exception as e:
+        st.warning(f"No se pudo calcular el plan de alimentación y ejercicio: {e}")
+        return None
 
-                # Calcular riesgo de obesidad (peso/altura/circunf. abdominal)
-                obesity_score, obesity_motivos, bmi, bmi_cat, waist_cat = obesity_urgency_score(
-                    anthro_input.get("weight_kg"),
-                    anthro_input.get("height_cm"),
-                    anthro_input.get("waist_cm"),
-                    patient.sex,
-                )
-                anthro_data = {
-                    **anthro_input,
-                    "bmi": bmi,
-                    "bmi_category": bmi_cat,
-                    "waist_category": waist_cat,
-                }
-                if obesity_motivos:
-                    local_motivos.extend([f"[Antropometría] {m}" for m in obesity_motivos])
-
-                ai           = get_ai_urgency(pre, patient_name=patient.name)
-                # Combinar score local + score de analisis + score de obesidad
-                combined_score = local_score + lab_score + obesity_score
-                if lab_motivos:
-                    local_motivos.extend([f"[Lab] {m}" for m in lab_motivos])
-
-                final_bucket = merge_buckets(local_bucket, ai.get("urgency", "2_semanas"))
-                # Si el score combinado es muy alto, escalar urgencia
-                if combined_score >= 9 and final_bucket != "urgente":
-                    final_bucket = "urgente"
-                elif combined_score >= 5 and final_bucket == "2_semanas":
-                    final_bucket = "7_dias"
-                report = build_report(
-                    patient, q, w30, w56, rec, spec, reasons,
-                    local_bucket, local_score, local_motivos, ai, final_bucket,
-                    anthro=anthro_data,
-                )
-
-                # Guardar la antropometria en el historico del paciente
-                if patient_id:
-                    db.save_anthropometry(
-                        patient_id=patient_id,
-                        weight_kg=anthro_data.get("weight_kg"),
-                        height_cm=anthro_data.get("height_cm"),
-                        waist_cm=anthro_data.get("waist_cm"),
-                        bmi=anthro_data.get("bmi"),
-                        bmi_category=anthro_data.get("bmi_category", ""),
-                        waist_category=anthro_data.get("waist_category", ""),
-                    )
-
-                # Plan de alimentacion y ejercicio (calculo deterministico)
-                try:
-                    lifestyle_plan = build_lifestyle_plan(
-                        patient=patient, q=q, anthro=anthro_data, w30=w30,
-                        lab_data=lab_data or None, final_bucket=final_bucket,
-                    )
-                    # Solo se archiva el plan si hay antropometria: sin peso ni
-                    # altura el plan es generico y no aporta historico.
-                    has_anthro = any(
-                        anthro_data.get(k) for k in ("weight_kg", "height_cm", "waist_cm")
-                    )
-                    if patient_id and has_anthro:
-                        db.save_lifestyle_plan(
-                            patient_id=patient_id,
-                            plan_text=render_plan_text(lifestyle_plan),
-                            objective=lifestyle_plan.nutrition.energy.objective,
-                            target_kcal=lifestyle_plan.nutrition.energy.target_kcal,
-                            weekly_min=lifestyle_plan.exercise.weekly_min_target,
-                            steps_goal=lifestyle_plan.exercise.steps_goal,
-                            clearance=lifestyle_plan.medical_clearance,
-                        )
-                except Exception as e:
-                    lifestyle_plan = None
-                    st.warning(f"No se pudo calcular el plan de alimentación y ejercicio: {e}")
-
-                save_triage(TriageRecord(
-                    timestamp=datetime.now().strftime("%Y-%m-%d %H:%M"),
-                    patient_name=patient.name, patient_age=patient.age, patient_sex=patient.sex,
-                    local_bucket=local_bucket, local_score=local_score, final_bucket=final_bucket,
-                    ai_bucket=ai.get("urgency","2_semanas"), ai_model=ai.get("_model_used","N/D"),
-                    rec=rec, spec=spec, report_text=report, wearable_days=w30.days,
-                ))
-                db.save_triage(
-                    patient_name=patient.name, patient_age=patient.age, patient_sex=patient.sex,
-                    local_bucket=local_bucket, local_score=local_score, final_bucket=final_bucket,
-                    ai_bucket=ai.get("urgency","2_semanas"), ai_model=ai.get("_model_used",""),
-                    rec=rec, spec=spec, wearable_days=w30.days, report_text=report,
-                    patient_id=patient_id,
-                )
-                # Deja el paciente en curso: el plan y el informe lo
-                # preseleccionan sin volver a buscarlo.
-                set_patient(patient_id)
-
-                # Registrar en auditoria
-                log(
-                    Action.TRIAGE_RUN,
-                    patient_id=patient_id,
-                    final_bucket=final_bucket,
-                    local_score=local_score,
-                    ai_model=ai.get("_model_used",""),
-                    details=f"dias_wearable={w30.days}",
-                )
-
-                _section_result(
-                    patient, q, w30, w56, rec, spec, reasons,
-                    local_bucket, local_score, local_motivos, ai, final_bucket, report,
-                    lab_data=lab_data, lab_score=lab_score,
-                    anthro_data=anthro_data, obesity_score=obesity_score,
-                    lifestyle_plan=lifestyle_plan,
-                )
-            except Exception as e:
-                st.error(f"Error durante el triaje: {e}")
+    # Solo se archiva si hay antropometria: sin peso ni altura el plan es
+    # generico y no aporta historico.
+    hay_medidas = any(anthro_data.get(k)
+                      for k in ("weight_kg", "height_cm", "waist_cm"))
+    if patient_id and hay_medidas:
+        db.save_lifestyle_plan(
+            patient_id=patient_id,
+            plan_text=render_plan_text(plan),
+            objective=plan.nutrition.energy.objective,
+            target_kcal=plan.nutrition.energy.target_kcal,
+            weekly_min=plan.exercise.weekly_min_target,
+            steps_goal=plan.exercise.steps_goal,
+            clearance=plan.medical_clearance,
+        )
+    return plan
