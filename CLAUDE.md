@@ -134,6 +134,31 @@ La etiqueta del menú y el `st.title()` de la página tienen que hablar de lo mi
 (`TestTitulosDePagina`): pulsar "Protección de datos" y aterrizar en "Cumplimiento y
 auditoría" hace dudar de si uno se ha equivocado de sitio.
 
+### El paciente en curso
+
+`ui/session.py` guarda el paciente elegido en `session_state["paciente_id"]` y
+expone `set_patient()`, `get_patient()`, `index_of_patient()` y
+`go_to(etiqueta, patient_id)`. Sirve para que los botones de **Pacientes**
+lleven al triaje, al plan o al informe sin que haya que volver a escribir el
+nombre: el triaje precarga el formulario y los otros dos preseleccionan su
+`selectbox` con `index=index_of_patient(...)`. El triaje vuelve a fijarlo al
+guardar, para encadenar triaje -> plan.
+
+### Probar una pagina sin navegador
+
+`tests/fake_streamlit.py` es un doble de Streamlit que **aplica sus reglas**,
+no un mock que acepta todo. Levanta:
+
+- `DuplicateId` si dos widgets iguales no llevan `key` (asi se cayo la pagina
+  de Pacientes en cuanto hubo dos pacientes con wearable);
+- `BotonEnFormulario` si un `st.button` cae dentro de un `st.form` (asi se
+  cayo el triaje al llegar con un paciente preseleccionado);
+- `Rerun` en `st.rerun()`, para comprobar a donde navega algo.
+
+Un `MagicMock` no detecta ninguna de las dos. Al tocar una pagina, ejecuta su
+`run()` con este doble: los dos fallos anteriores solo aparecian al abrir la
+aplicacion en el navegador.
+
 Las acciones sensibles se registran con
 `compliance/audit.py` (`log(Action.X, ...)`); `compliance/gdpr.py` cubre consentimiento,
 exportación y borrado.

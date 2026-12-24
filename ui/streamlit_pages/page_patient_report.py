@@ -17,7 +17,7 @@ from ...db.database import (
     list_patients, get_wearable_history,
     get_lab_results, get_by_patient,
 )
-from ..session import init
+from ..session import index_of_patient, init
 
 try:
     from ...export.pdf import save_pdf, REPORTLAB_OK
@@ -52,7 +52,9 @@ def run() -> None:
         f"{p['name']} ({p['age']} años, {p['sex']})": p
         for p in patients
     }
-    selected_label = st.selectbox("Selecciona un paciente", list(patient_options.keys()))
+    selected_label = st.selectbox("Selecciona un paciente",
+                                  list(patient_options.keys()),
+                                  index=index_of_patient(patients))
     patient = patient_options[selected_label]
     patient_id = patient["id"]
 

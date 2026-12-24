@@ -29,7 +29,8 @@ from ...core.lifestyle import build_lifestyle_plan, render_plan_text
 from ...db.database import save_lab_result, get_latest_lab
 from ...wearables.adapter_apple_xml import AppleHealthXMLAdapter
 from ...compliance.audit import init_audit_table, log, Action
-from ..session import TriageRecord, init, save_triage, set_wearable_records
+from ..session import (TriageRecord, get_patient, init, save_triage,
+                        set_patient, set_wearable_records)
 from ..theme import URGENCIA, urgency_badge_html
 
 _BUCKET_COLOR = URGENCIA
@@ -40,12 +41,47 @@ def _urgency_badge(bucket: str) -> None:
     st.markdown(urgency_badge_html(label, bucket), unsafe_allow_html=True)
 
 
-def _section_patient() -> PatientInfo:
+def _paciente_preseleccionado() -> dict:
+    """
+    Datos del paciente que venia marcado desde la pagina de Pacientes, para
+    no tener que volver a escribir su nombre. Vacio si no hay ninguno.
+    """
+    pid = get_patient()
+    if pid is None:
+        return {}
+    for p in db.list_patients():
+        if p.get("id") == pid:
+            return p
+    return {}
+
+
+def _aviso_paciente_en_curso(previo: dict) -> None:
+    """
+    Va FUERA del formulario: st.button no se puede usar dentro de un
+    st.form (solo form_submit_button), y meterlo ahi rompe la pagina.
+    """
+    if not previo:
+        return
+    c_aviso, c_boton = st.columns([3, 1])
+    c_aviso.caption(f"Continuando con **{previo['name']}**, que venias de Pacientes.")
+    if c_boton.button("Otro paciente", use_container_width=True):
+        set_patient(None)
+        st.rerun()
+
+
+def _section_patient(previo: dict) -> PatientInfo:
     st.subheader("Datos del paciente")
+
+    sexos = ["M", "F", "Otro"]
     c1, c2, c3 = st.columns([3, 1, 1])
-    name = c1.text_input("Nombre completo", placeholder="Ej. Maria Lopez Garcia")
-    age  = c2.number_input("Edad", min_value=1, max_value=129, value=45, step=1)
-    sex  = c3.selectbox("Sexo", ["M", "F", "Otro"])
+    name = c1.text_input("Nombre completo",
+                         value=previo.get("name", ""),
+                         placeholder="Ej. Maria Lopez Garcia")
+    age  = c2.number_input("Edad", min_value=1, max_value=129,
+                           value=int(previo.get("age") or 45), step=1)
+    sex  = c3.selectbox("Sexo", sexos,
+                        index=sexos.index(previo["sex"])
+                        if previo.get("sex") in sexos else 0)
     return PatientInfo(name=name.strip(), age=int(age), sex=sex)
 
 
@@ -597,8 +633,11 @@ def run() -> None:
         "TAPIA acumula los datos automáticamente y evita duplicados."
     )
 
+    previo = _paciente_preseleccionado()
+    _aviso_paciente_en_curso(previo)
+
     with st.form("triage_form"):
-        patient = _section_patient()
+        patient = _section_patient(previo)
         st.divider()
         q = _section_questionnaire()
         st.divider()
@@ -769,6 +808,10 @@ def run() -> None:
                     rec=rec, spec=spec, wearable_days=w30.days, report_text=report,
                     patient_id=patient_id,
                 )
+                # Deja el paciente en curso: el plan y el informe lo
+                # preseleccionan sin volver a buscarlo.
+                set_patient(patient_id)
+
                 # Registrar en auditoria
                 log(
                     Action.TRIAGE_RUN,

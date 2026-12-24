@@ -24,7 +24,7 @@ from ...core.lifestyle import build_lifestyle_plan, render_plan_text
 from ...core.triage import URGENCY_LABELS
 from ...core.wearable import filter_by_days, summarize
 from ...db import database as db
-from ..session import init
+from ..session import index_of_patient, init
 
 try:
     from ...export.pdf import REPORTLAB_OK, save_pdf
@@ -240,7 +240,8 @@ def run() -> None:
         return
 
     options = {f"{p['name']} ({p['age']} años, {p['sex']})": p for p in patients}
-    selected = st.selectbox("Selecciona un paciente", list(options.keys()))
+    selected = st.selectbox("Selecciona un paciente", list(options.keys()),
+                            index=index_of_patient(patients))
     patient = options[selected]
     patient_id = patient["id"]
 
@@ -269,9 +270,11 @@ def run() -> None:
         delta_color="off",
     )
     if triages:
+        # La fecha como cifra y la prioridad debajo: la etiqueta completa
+        # ("En un periodo de 2 semanas") no cabe y se corta con puntos.
         c3.metric(
-            "Último triaje", URGENCY_LABELS.get(last_bucket, last_bucket),
-            triages[0].created_at[:10], delta_color="off",
+            "Último triaje", triages[0].created_at[:10],
+            URGENCY_LABELS.get(last_bucket, last_bucket), delta_color="off",
         )
     else:
         c3.metric("Último triaje", "—", "aún sin triajes", delta_color="off")
