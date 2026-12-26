@@ -131,7 +131,10 @@ class _Lifestyle:
 class _AI:
     provider:               str  = _deep_get(_raw, "ai", "provider", default="openai")
     openai_models:          list = _deep_get(_raw, "ai", "openai_models", default=["gpt-4o-mini", "gpt-4o"])
-    anthropic_model:        str  = _deep_get(_raw, "ai", "anthropic_model", default="claude-sonnet-4-6")
+    anthropic_model:        str  = _deep_get(_raw, "ai", "anthropic_model",
+                                             default="claude-sonnet-5-6")
+    anthropic_vision_model: str  = _deep_get(_raw, "ai", "anthropic_vision_model",
+                                             default="claude-opus-5-6")
     temperature:            float= _deep_get(_raw, "ai", "temperature", default=0.3)
     max_tokens:             int  = _deep_get(_raw, "ai", "max_tokens", default=1000)
     lifestyle_max_tokens:   int  = _deep_get(_raw, "ai", "lifestyle_max_tokens",

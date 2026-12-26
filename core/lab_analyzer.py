@@ -15,6 +15,8 @@ import os
 import re
 from typing import Any, Dict, List, Optional
 
+from .config import cfg
+
 logger = logging.getLogger(__name__)
 
 SYSTEM_PROMPT = """Eres un asistente clinico especializado en leer analisis de laboratorio.
@@ -142,7 +144,9 @@ def extract_lab_values(
         content.append({"type": "text", "text": instruction})
 
         response = client.messages.create(
-            model="claude-opus-4-5",  # modelo con mejor vision
+            # Lee analiticas a partir de fotos: usa el modelo de vision de
+            # config.yaml, no el de texto.
+            model=cfg.ai.anthropic_vision_model,
             max_tokens=2000,
             messages=[{"role": "user", "content": content}],
             system=SYSTEM_PROMPT,

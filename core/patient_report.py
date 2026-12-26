@@ -21,6 +21,8 @@ from datetime import datetime
 from statistics import mean
 from typing import Any, Dict, List, Optional
 
+from .config import cfg
+
 logger = logging.getLogger(__name__)
 
 SYSTEM_PROMPT = """Eres un asistente clinico de apoyo a la decision medica.
@@ -209,7 +211,7 @@ def generate_patient_report(
     try:
         client = anthropic.Anthropic(api_key=api_key)
         response = client.messages.create(
-            model="claude-sonnet-4-6",
+            model=cfg.ai.anthropic_model,
             max_tokens=3000,
             system=SYSTEM_PROMPT,
             messages=[

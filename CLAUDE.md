@@ -132,6 +132,14 @@ analíticas), `core/patient_report.py` (informe integral) y `ai/lifestyle_client
 
 - Sin clave, sin librería o con `provider` desactivado **devuelven un fallback y la app
   sigue funcionando**. Mantén ese contrato.
+- **El modelo sale siempre de `config.yaml`**: `ai.anthropic_model` para texto y
+  `ai.anthropic_vision_model` para la lectura de analíticas sobre fotos. Nada de
+  nombres de modelo escritos en el código: `core/patient_report.py` y
+  `core/lab_analyzer.py` los llevaban a mano y cambiar `config.yaml` solo afectaba a
+  la mitad de la aplicación. Lo cubre `tests/test_modelos_ia.py`.
+- El plan de alimentación tiene su propio presupuesto, `ai.lifestyle_max_tokens`: es
+  mucho más largo que la clasificación de urgencia. Si la respuesta se corta,
+  `generate_ai_lifestyle_plan()` lo marca con `truncated` y la página lo avisa.
 - Anonimizan el nombre del paciente antes de enviar cuando `ai.anonymize_before_send`.
 - El cálculo numérico nunca lo hace la IA: `core/lifestyle.py` calcula el plan de forma
   determinista y la IA solo lo redacta.
