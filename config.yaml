@@ -74,7 +74,10 @@ ai:
     - "gpt-4o"
   anthropic_model: "claude-sonnet-4-6"
   temperature: 0.3
-  max_tokens: 1000
+  max_tokens: 1000             # Clasificación de urgencia: respuesta corta
+  # El plan de alimentación y ejercicio es mucho más largo (menú de 7 días y
+  # lista de la compra completa). Con menos, la respuesta se corta a medias.
+  lifestyle_max_tokens: 10000
   anonymize_before_send: true  # Reemplaza nombre por "PACIENTE" antes de enviar
 
 # --- Wearable ---

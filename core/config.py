@@ -134,6 +134,8 @@ class _AI:
     anthropic_model:        str  = _deep_get(_raw, "ai", "anthropic_model", default="claude-sonnet-4-6")
     temperature:            float= _deep_get(_raw, "ai", "temperature", default=0.3)
     max_tokens:             int  = _deep_get(_raw, "ai", "max_tokens", default=1000)
+    lifestyle_max_tokens:   int  = _deep_get(_raw, "ai", "lifestyle_max_tokens",
+                                             default=10000)
     anonymize_before_send:  bool = _deep_get(_raw, "ai", "anonymize_before_send", default=True)
     openai_api_key:         str  = os.getenv("OPENAI_API_KEY", "")
     anthropic_api_key:      str  = os.getenv("ANTHROPIC_API_KEY", "")

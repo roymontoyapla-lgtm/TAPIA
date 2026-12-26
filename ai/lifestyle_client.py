@@ -41,6 +41,9 @@ REGLAS ESTRICTAS:
   punado, cuchara) ademas de los gramos.
 - Tono cercano, en segunda persona, sin tecnicismos innecesarios.
 
+- No uses emojis ni simbolos decorativos: el informe se exporta a PDF y ahi
+  salen como cuadrados negros.
+
 Estructura la respuesta con estas secciones en markdown:
 ## QUE BUSCAMOS CON ESTE PLAN
 ## TU ALIMENTACION DIA A DIA
@@ -50,6 +53,38 @@ Estructura la respuesta con estas secciones en markdown:
 ## COMO PROGRESAR SEMANA A SEMANA
 ## SENALES PARA PARAR Y CONSULTAR
 ## OBJETIVOS Y PROXIMA REVISION
+
+EL MENU SEMANAL va dia a dia, de lunes a domingo, con desayuno, comida,
+cena y las medias mananas o meriendas que correspondan al numero de comidas
+del plan.
+
+LA LISTA DE LA COMPRA es la seccion que mas se usa: tiene que servir para ir
+al supermercado una sola vez y volver con todo. Reglas:
+
+- Recorre el menu semanal entero, dia por dia y comida por comida, y anota
+  TODOS los ingredientes. Si algo aparece en el menu, tiene que estar en la
+  lista. No resumas ni pongas "y otros".
+- Suma las cantidades de toda la semana en una sola linea por alimento: si
+  el pollo sale tres veces, una linea con el total.
+- Cantidad para UNA persona y SIETE dias, en unidades de supermercado
+  (1 kg, 500 g, 1 docena, 1 bote de 400 g, 1 brick de 1 L), no en gramos
+  por racion.
+- Agrupa exactamente en estos encabezados de tercer nivel, y omite solo los
+  que queden vacios:
+  ### Verduras y hortalizas
+  ### Frutas
+  ### Carnes, pescados y huevos
+  ### Lacteos
+  ### Legumbres, cereales, pan y pasta
+  ### Frutos secos y semillas
+  ### Aceites, condimentos y especias
+  ### Despensa y otros
+- Una lista semanal realista pasa de treinta articulos. Si te salen cuatro
+  por grupo, es que te has dejado medio menu sin repasar.
+- No incluyas nada que el paciente tenga que evitar por alergia, intolerancia
+  o preferencia.
+- Cierra la seccion con una linea que recuerde multiplicar las cantidades por
+  el numero de personas que coman en casa.
 
 Responde en español."""
 
@@ -87,12 +122,15 @@ def generate_ai_lifestyle_plan(
     preferences: str = "",
     allergies: str = "",
     notes: str = "",
-    max_tokens: int = 4000,
+    max_tokens: Optional[int] = None,
 ) -> Dict[str, Any]:
     """
     Convierte el plan calculado en un plan narrativo con Claude.
     Devuelve {"text": str, "model": str, "ok": bool, "error": str}.
     """
+    if max_tokens is None:
+        max_tokens = cfg.ai.lifestyle_max_tokens
+
     context = build_ai_context(plan, preferences, allergies, notes)
     if cfg.ai.anonymize_before_send and plan.patient_name:
         context = _anonymize(context, plan.patient_name)
@@ -128,8 +166,14 @@ def generate_ai_lifestyle_plan(
             }],
         )
         text = resp.content[0].text.strip()
+        # Un plan cortado por el limite de tokens se queda sin las ultimas
+        # secciones y no lo avisaba nadie: llegaba al paciente a medias.
+        cortado = getattr(resp, "stop_reason", "") == "max_tokens"
+        if cortado:
+            logger.warning("El plan se corto por el limite de %s tokens", max_tokens)
         logger.info("Plan de estilo de vida generado con %s", cfg.ai.anthropic_model)
-        return {"text": text, "model": cfg.ai.anthropic_model, "ok": True, "error": ""}
+        return {"text": text, "model": cfg.ai.anthropic_model, "ok": True,
+                "error": "", "truncated": cortado}
 
     except Exception as e:
         logger.error("Error generando el plan con IA: %s", e)
@@ -137,4 +181,4 @@ def generate_ai_lifestyle_plan(
 
 
 def _fail(msg: str) -> Dict[str, Any]:
-    return {"text": "", "model": "", "ok": False, "error": msg}
+    return {"text": "", "model": "", "ok": False, "error": msg, "truncated": False}

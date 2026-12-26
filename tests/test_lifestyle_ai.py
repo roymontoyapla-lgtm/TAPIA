@@ -95,3 +95,84 @@ class TestGeneracion:
         assert result["ok"] is False
         assert "timeout" in result["error"]
         assert result["text"] == ""
+
+
+class TestListaDeLaCompra:
+    """
+    La lista salia con tres o cuatro articulos por grupo: inservible para ir
+    al supermercado. El prompt no decia nada de que tenia que contener.
+    """
+
+    def test_el_prompt_exige_recorrer_el_menu_entero(self):
+        p = lifestyle_client.SYSTEM_PROMPT
+        assert "LISTA DE LA COMPRA" in p
+        assert "TODOS los ingredientes" in p
+        assert "No resumas" in p
+
+    def test_el_prompt_pide_cantidades_de_supermercado(self):
+        p = lifestyle_client.SYSTEM_PROMPT
+        assert "SIETE dias" in p
+        assert "1 kg" in p and "docena" in p
+
+    def test_el_prompt_fija_los_grupos(self):
+        p = lifestyle_client.SYSTEM_PROMPT
+        for grupo in ["Verduras y hortalizas", "Frutas",
+                      "Carnes, pescados y huevos", "Lacteos",
+                      "Legumbres, cereales, pan y pasta",
+                      "Frutos secos y semillas",
+                      "Aceites, condimentos y especias",
+                      "Despensa y otros"]:
+            assert f"### {grupo}" in p, f"falta el grupo {grupo}"
+
+    def test_el_prompt_excluye_alergias_de_la_lista(self):
+        p = lifestyle_client.SYSTEM_PROMPT
+        assert "alergia" in p.lower()
+
+    def test_el_prompt_prohibe_los_emojis(self):
+        """En el PDF salen como cuadrados negros."""
+        p = lifestyle_client.SYSTEM_PROMPT
+        assert "emojis" in p.lower()
+        assert "PDF" in p
+
+    def test_el_prompt_pide_el_menu_dia_a_dia(self):
+        p = lifestyle_client.SYSTEM_PROMPT
+        assert "lunes a domingo" in p
+
+
+class TestRespuestaCortada:
+    """
+    Con el limite antiguo (4000) el plan se cortaba a media seccion y nadie
+    avisaba: el paciente recibia un plan sin las ultimas partes.
+    """
+
+    def test_usa_el_presupuesto_de_config(self, plan, fake_anthropic):
+        generate_ai_lifestyle_plan(plan)
+        enviado = fake_anthropic.Anthropic.return_value.messages.create.call_args
+        assert enviado.kwargs["max_tokens"] == lifestyle_client.cfg.ai.lifestyle_max_tokens
+
+    def test_el_presupuesto_del_plan_es_mayor_que_el_del_triaje(self):
+        assert (lifestyle_client.cfg.ai.lifestyle_max_tokens
+                > lifestyle_client.cfg.ai.max_tokens)
+
+    def test_se_puede_forzar_otro_presupuesto(self, plan, fake_anthropic):
+        generate_ai_lifestyle_plan(plan, max_tokens=123)
+        enviado = fake_anthropic.Anthropic.return_value.messages.create.call_args
+        assert enviado.kwargs["max_tokens"] == 123
+
+    def test_una_respuesta_entera_no_se_marca_como_cortada(self, plan, fake_anthropic):
+        respuesta = fake_anthropic.Anthropic.return_value.messages.create.return_value
+        respuesta.stop_reason = "end_turn"
+        assert generate_ai_lifestyle_plan(plan)["truncated"] is False
+
+    def test_una_respuesta_cortada_se_marca(self, plan, fake_anthropic):
+        respuesta = fake_anthropic.Anthropic.return_value.messages.create.return_value
+        respuesta.stop_reason = "max_tokens"
+        resultado = generate_ai_lifestyle_plan(plan)
+        assert resultado["ok"] is True       # el texto sirve, pero incompleto
+        assert resultado["truncated"] is True
+
+    def test_un_fallo_tambien_trae_la_clave(self, plan, monkeypatch):
+        monkeypatch.setattr(lifestyle_client.cfg.ai, "provider", "disabled", raising=False)
+        resultado = generate_ai_lifestyle_plan(plan)
+        assert resultado["ok"] is False
+        assert resultado["truncated"] is False

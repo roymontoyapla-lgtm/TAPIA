@@ -408,6 +408,12 @@ def run() -> None:
         st.divider()
         st.subheader("Plan redactado para el paciente")
         st.caption(f"Redactado con {ai_result.get('model','IA')} sobre las cifras calculadas por TAPIA.")
+        if ai_result.get("truncated"):
+            st.warning(
+                "El plan se cortó al llegar al límite de longitud, así que le "
+                "faltan las últimas secciones. Sube `ai.lifestyle_max_tokens` "
+                "en config.yaml y vuelve a calcularlo."
+            )
         st.markdown(ai_result["text"])
         _downloads(ai_result["text"],
                    st.session_state.get("lifestyle_patient", "paciente"),
