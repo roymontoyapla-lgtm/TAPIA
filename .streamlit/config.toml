@@ -1,5 +1,8 @@
 [server]
 maxUploadSize = 2048
+# Sirve la carpeta static/ en /app/static/: de ahi salen los iconos de la
+# pantalla de inicio del movil y el manifest.
+enableStaticServing = true
 headless = true
 enableCORS = false
 enableXsrfProtection = true

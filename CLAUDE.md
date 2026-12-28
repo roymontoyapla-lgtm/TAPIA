@@ -162,6 +162,25 @@ La etiqueta del menú y el `st.title()` de la página tienen que hablar de lo mi
 (`TestTitulosDePagina`): pulsar "Protección de datos" y aterrizar en "Cumplimiento y
 auditoría" hace dudar de si uno se ha equivocado de sitio.
 
+### Icono en la pantalla de inicio del movil
+
+`ui/movil.py` declara el icono y el nombre que usan iOS y Android al añadir
+TAPIA a la pantalla de inicio. Tres piezas que tienen que estar las tres:
+
+- `static/` con `icono-180.png` (el que mira iOS), 192 y 512 (Android) y 32
+  (pestaña), **sin canal alfa**: iOS compone la transparencia sobre negro y el
+  logo es azul oscuro, así que desaparecería. El dibujo lleva margen porque el
+  sistema recorta con esquinas redondeadas.
+- `enableStaticServing = true` en `.streamlit/config.toml`, que publica esa
+  carpeta en `/app/static/`.
+- La inyección en el `<head>`: Streamlit no deja tocar su `index.html`, así que
+  `inject()` mete las etiquetas desde un componente que escribe en
+  `window.parent.document.head`. Cada etiqueta lleva un `data-tapia` propio
+  para no duplicarse en cada repintado.
+
+Si falla cualquiera de las tres **no salta ningún error**: el móvil se limita a
+poner una captura borrosa de la página. Lo cubre `tests/test_movil.py`.
+
 ### El paciente en curso
 
 `ui/session.py` guarda el paciente elegido en `session_state["paciente_id"]` y
@@ -210,6 +229,6 @@ exportación y borrado.
 - **SQLite efímero en Streamlit Cloud**: el disco se reinicia en cada despliegue, así
   que lo guardado se pierde y la base vuelve a la copia del repositorio. Es el principal
   freno para cualquier automatización.
-- `tapia_history.db` está versionado en git pese a figurar en `.gitignore` (se subió
-  antes de ignorarlo). No lo incluyas en commits: si aparece modificado tras ejecutar
-  tests o la app, restáuralo con `git checkout -- tapia_history.db`.
+- `tapia_history.db` **ya no está versionado**: se sacó del control de versiones en
+  `82f3666`, porque viajaba en cada `git pull` y podía pisar los datos locales. Sigue
+  en `.gitignore`; no lo vuelvas a añadir.

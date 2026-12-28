@@ -1,0 +1,15 @@
+{
+  "name": "TAPIA - Triaje clinico",
+  "short_name": "TAPIA",
+  "description": "Triaje clinico orientativo: cuestionario, wearable, analiticas y planes.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#0071e3",
+  "icons": [
+    { "src": "/app/static/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/app/static/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

@@ -27,9 +27,13 @@ if "tapia" not in sys.modules:
 import streamlit as st
 from tapia.core.config import cfg
 
+# El icono de la pestana sale del propio logo; el emoji de hospital no
+# distinguia TAPIA de ninguna otra pestana abierta.
+_ICONO_PESTANA = Path(__file__).resolve().parent / "static" / "icono-192.png"
+
 st.set_page_config(
     page_title=cfg.app.name,
-    page_icon="🏥",
+    page_icon=str(_ICONO_PESTANA) if _ICONO_PESTANA.exists() else "🏥",
     layout="wide",
     # "auto": Streamlit la deja abierta en escritorio y la pliega en el
     # movil, donde ocuparia toda la pantalla.
@@ -38,8 +42,11 @@ st.set_page_config(
 
 # Tema visual (tipografia, superficies y acentos)
 from tapia.ui.theme import inject as inject_theme
+# Icono y nombre al anadir la app a la pantalla de inicio del movil
+from tapia.ui.movil import inject as inject_icono_movil
 
 inject_theme()
+inject_icono_movil()
 
 # Inicializar BD y tablas al arrancar
 from tapia.db import database as db
