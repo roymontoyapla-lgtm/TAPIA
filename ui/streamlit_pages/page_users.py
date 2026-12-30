@@ -5,6 +5,8 @@ Pagina de gestion de usuarios (solo administradores).
 
 from __future__ import annotations
 
+from html import escape
+
 import streamlit as st
 
 from ...auth.auth import (
@@ -140,8 +142,13 @@ def run() -> None:
             for a in attempts:
                 icon  = "✅" if a["success"] else "❌"
                 color = "#27ae60" if a["success"] else "#c0392b"
+                # El usuario lo escribe cualquiera desde el formulario de
+                # acceso, SIN estar autenticado, y se guarda tal cual. Si se
+                # pinta como HTML, quien lo escriba puede meter un formulario
+                # falso o una capa a pantalla completa en la pagina del
+                # administrador. Se escapa antes de interpolarlo.
                 st.markdown(
-                    f"{icon} `{a['timestamp'][:19]}` — "
-                    f"<span style='color:{color};'>{a['username']}</span>",
+                    f"{icon} `{escape(a['timestamp'][:19])}` — "
+                    f"<span style='color:{color};'>{escape(a['username'])}</span>",
                     unsafe_allow_html=True,
                 )

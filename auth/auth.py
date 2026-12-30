@@ -18,7 +18,7 @@ import os
 import secrets
 import sqlite3
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional
 
@@ -33,10 +33,17 @@ ROLES = {
 }
 
 # Permisos por rol
+# "delete_data" cubre el borrado masivo y las rutas del servidor: el rol
+# consultor es de solo consulta y llegaba a "Eliminar todos los registros"
+# porque compartia el permiso db_history con los demas.
+# Tope del nombre que se guarda en login_attempts.
+MAX_USERNAME = 64
+
 PERMISSIONS = {
     "admin": {
         "triage", "patients", "history", "db_history",
         "compliance", "about", "manage_users", "lifestyle",
+        "delete_data",
     },
     "medico": {
         "triage", "patients", "history", "db_history",
@@ -185,6 +192,77 @@ def _verify_password(password: str, salt: str, stored_hash: str) -> bool:
 
 
 # ---------------------------------------------------------------------------
+# Limite de intentos
+#
+# La tabla login_attempts existia pero solo se escribia y se mostraba: nadie
+# la consultaba, asi que se podian probar contrasenas sin freno. El bloqueo
+# es por usuario y temporal; permanente permitiria dejar fuera al admin de
+# verdad sin mas que fallar N veces a proposito.
+# ---------------------------------------------------------------------------
+
+def _limites() -> tuple:
+    """(intentos permitidos, minutos de bloqueo) desde config.yaml."""
+    try:
+        from ..core.config import cfg
+        return int(cfg.auth.max_intentos), int(cfg.auth.bloqueo_minutos)
+    except Exception:
+        return 5, 15
+
+
+def cfg_max() -> int:
+    """Intentos permitidos antes de bloquear."""
+    return _limites()[0]
+
+
+def cfg_minutos() -> int:
+    """Minutos que dura el bloqueo."""
+    return _limites()[1]
+
+
+def failed_attempts(username: str, minutes: Optional[int] = None) -> int:
+    """Fallos seguidos de ese usuario dentro de la ventana."""
+    if minutes is None:
+        _, minutes = _limites()
+    desde = (datetime.now() - timedelta(minutes=minutes)).isoformat(timespec="seconds")
+    with _connect() as conn:
+        fila = conn.execute(
+            """SELECT COUNT(*) AS n FROM login_attempts
+               WHERE username = ? AND success = 0 AND timestamp >= ?
+                 AND timestamp > COALESCE(
+                     (SELECT MAX(timestamp) FROM login_attempts
+                      WHERE username = ? AND success = 1), '')""",
+            (username, desde, username),
+        ).fetchone()
+    return int(fila["n"])
+
+
+def lock_remaining(username: str) -> int:
+    """
+    Minutos que faltan para poder volver a intentarlo. 0 si no esta
+    bloqueado.
+    """
+    username = username.lower().strip()
+    maximo, minutos = _limites()
+    if failed_attempts(username, minutos) < maximo:
+        return 0
+    with _connect() as conn:
+        fila = conn.execute(
+            """SELECT MAX(timestamp) AS t FROM login_attempts
+               WHERE username = ? AND success = 0""",
+            (username,),
+        ).fetchone()
+    if not fila or not fila["t"]:
+        return 0
+    ultimo = datetime.fromisoformat(fila["t"])
+    quedan = (ultimo + timedelta(minutes=minutos) - datetime.now()).total_seconds() / 60
+    return max(0, int(quedan) + 1)
+
+
+def is_locked(username: str) -> bool:
+    return lock_remaining(username) > 0
+
+
+# ---------------------------------------------------------------------------
 # Autenticacion
 # ---------------------------------------------------------------------------
 
@@ -193,8 +271,14 @@ def login(username: str, password: str) -> Optional[Dict[str, Any]]:
     Verifica las credenciales. Devuelve el dict del usuario si son correctas,
     None si no. Registra el intento.
     """
-    username = username.lower().strip()
+    # Se recorta antes de guardar: lo escribe cualquiera sin estar
+    # autenticado y acaba en la tabla que ve el administrador.
+    username = username.lower().strip()[:MAX_USERNAME]
     now = datetime.now().isoformat(timespec="seconds")
+
+    if is_locked(username):
+        logger.warning("Acceso bloqueado por intentos fallidos: %s", username)
+        return None
 
     with _connect() as conn:
         row = conn.execute(

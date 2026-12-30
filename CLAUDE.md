@@ -181,6 +181,35 @@ TAPIA a la pantalla de inicio. Tres piezas que tienen que estar las tres:
 Si falla cualquiera de las tres **no salta ningún error**: el móvil se limita a
 poner una captura borrosa de la página. Lo cubre `tests/test_movil.py`.
 
+### Seguridad: lo que se revisó antes de publicar
+
+Cuatro cosas que ya mordieron una vez y tienen test de regresión en
+`tests/test_seguridad.py`:
+
+- **Nada que escriba un usuario entra en un `unsafe_allow_html` sin
+  `html.escape()`.** El nombre del formulario de acceso lo escribe cualquiera
+  **sin estar autenticado**, se guarda en `login_attempts` y lo ve el
+  administrador: se podía inyectar un formulario de acceso falso, una capa a
+  pantalla completa o una baliza al servidor del atacante. Streamlit filtra el
+  JavaScript, pero no las etiquetas. Se recorta además a `MAX_USERNAME`.
+- **`enableCORS = true`** en `.streamlit/config.toml`. Con `false`, Streamlit
+  acepta WebSockets de cualquier origen (comprobado: respondía 101), así que
+  cualquier página que visitara el usuario alcanzaba TAPIA aunque solo
+  estuviera en la red local. Al servirlo tras otro nombre (Tailscale, un
+  proxy), añádelo a `corsAllowedOrigins`.
+- **`login()` respeta el bloqueo por intentos** (`auth.max_intentos` y
+  `auth.bloqueo_minutos`). La tabla `login_attempts` existía pero solo se
+  escribía y se mostraba. El bloqueo es por usuario y **temporal** a
+  propósito: uno permanente dejaría fuera al admin a quien fallase aposta.
+- **El borrado masivo pide el permiso `delete_data`** (solo admin) y se
+  registra con `Action.DB_PURGE`. El rol `consultor`, que es de solo consulta,
+  llegaba a "Eliminar todos los registros" y no quedaba rastro.
+
+Pendiente y conocido: las contraseñas usan un SHA-256 simple sin estirado
+(`_hash_password`), y el hash del admin quedó en el historial público de git
+en el commit `08cfeca`. Cambiarlo invalida las contraseñas existentes, así que
+está sin hacer a la espera de decidir la migración.
+
 ### El paciente en curso
 
 `ui/session.py` guarda el paciente elegido en `session_state["paciente_id"]` y

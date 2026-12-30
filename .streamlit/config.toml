@@ -4,7 +4,12 @@ maxUploadSize = 2048
 # pantalla de inicio del movil y el manifest.
 enableStaticServing = true
 headless = true
-enableCORS = false
+# Con enableCORS = false, Streamlit acepta conexiones WebSocket de CUALQUIER
+# origen: cualquier pagina que visite el usuario podia alcanzar TAPIA aunque
+# solo este en la red local. La proteccion XSRF no cubre ese caso.
+# Si algun dia se sirve detras de un nombre distinto (Tailscale, un proxy),
+# hay que anadirlo a corsAllowedOrigins.
+enableCORS = true
 enableXsrfProtection = true
 
 [theme]

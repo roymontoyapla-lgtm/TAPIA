@@ -10,7 +10,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from ...auth.auth import login, init_auth_tables
+from ...auth.auth import lock_remaining, login, init_auth_tables
 
 
 def _logo_html() -> str:
@@ -61,6 +61,14 @@ def run() -> bool:
         if submitted:
             if not username or not password:
                 st.error("Introduce usuario y contraseña.")
+                return False
+
+            quedan = lock_remaining(username)
+            if quedan:
+                st.error(
+                    f"Demasiados intentos fallidos. Vuelve a probar dentro de "
+                    f"{quedan} minuto(s)."
+                )
                 return False
 
             user = login(username, password)

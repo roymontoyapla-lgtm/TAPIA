@@ -172,6 +172,11 @@ class _App:
     log_level:str = _deep_get(_raw, "app", "log_level",default="WARNING")
 
 
+class _Auth:
+    max_intentos:    int = _deep_get(_raw, "auth", "max_intentos", default=5)
+    bloqueo_minutos: int = _deep_get(_raw, "auth", "bloqueo_minutos", default=15)
+
+
 class Config:
     """Punto de acceso único a toda la configuración."""
     app        = _App()
@@ -182,6 +187,7 @@ class Config:
     ai         = _AI()
     wearable   = _Wearable()
     wearable_sync = _WearableSync()
+    auth       = _Auth()
 
 
 cfg = Config()

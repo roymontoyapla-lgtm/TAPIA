@@ -8,6 +8,8 @@ from __future__ import annotations
 import streamlit as st
 
 from ...core.triage import URGENCY_LABELS
+from ...auth.auth import has_permission
+from ...compliance.audit import Action, log
 from ...db import database as db
 from ...db.crypto import is_available as crypto_ok, key_path
 from ..session import init
@@ -93,6 +95,11 @@ def _section_list() -> None:
 
 
 def _section_management() -> None:
+    # El rol consultor es de solo consulta y llegaba hasta aqui, donde estan
+    # las rutas del servidor y el borrado masivo de todo el historial.
+    if not has_permission(st.session_state.get("role", "consultor"), "delete_data"):
+        return
+
     st.subheader("Gestión de datos")
 
     if crypto_ok():
@@ -111,6 +118,11 @@ def _section_management() -> None:
         confirm = st.text_input("Escribe BORRAR TODO para confirmar", key="confirm_delete_all")
         if st.button("Eliminar todos", type="primary", disabled=(confirm != "BORRAR TODO")):
             n = db.delete_all()
+            # Borrar el historial entero sin dejar rastro en auditoria era
+            # justo lo que el registro existe para evitar.
+            log(Action.DB_PURGE,
+                details=f"registros_eliminados={n};"
+                        f"usuario={st.session_state.get('username', 'desconocido')}")
             st.success(f"{n} registro(s) eliminados.")
             st.rerun()
 

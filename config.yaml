@@ -83,6 +83,14 @@ ai:
   lifestyle_max_tokens: 10000
   anonymize_before_send: true  # Reemplaza nombre por "PACIENTE" antes de enviar
 
+# --- Acceso ---
+auth:
+  # Tras este numero de fallos seguidos, el usuario queda bloqueado durante
+  # bloqueo_minutos. El bloqueo es temporal a proposito: uno permanente
+  # permitiria dejar fuera al administrador fallando a proposito.
+  max_intentos: 5
+  bloqueo_minutos: 15
+
 # --- Wearable ---
 wearable:
   window_days_short: 30
