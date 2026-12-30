@@ -90,6 +90,11 @@ auth:
   # permitiria dejar fuera al administrador fallando a proposito.
   max_intentos: 5
   bloqueo_minutos: 15
+  # Coste del hash de contrasenas (scrypt). Mas alto = mas lento de romper,
+  # y tambien de comprobar. 16384 tarda ~40 ms y usa 16 MB.
+  # Ojo: por encima de 16384 OpenSSL rechaza el calculo con su limite de
+  # memoria por defecto. Si lo subes, pruebalo en la maquina real.
+  scrypt_n: 16384
 
 # --- Wearable ---
 wearable:

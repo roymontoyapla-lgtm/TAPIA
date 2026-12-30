@@ -175,6 +175,7 @@ class _App:
 class _Auth:
     max_intentos:    int = _deep_get(_raw, "auth", "max_intentos", default=5)
     bloqueo_minutos: int = _deep_get(_raw, "auth", "bloqueo_minutos", default=15)
+    scrypt_n:        int = _deep_get(_raw, "auth", "scrypt_n", default=16384)
 
 
 class Config:

@@ -205,10 +205,20 @@ Cuatro cosas que ya mordieron una vez y tienen test de regresión en
   registra con `Action.DB_PURGE`. El rol `consultor`, que es de solo consulta,
   llegaba a "Eliminar todos los registros" y no quedaba rastro.
 
-Pendiente y conocido: las contraseñas usan un SHA-256 simple sin estirado
-(`_hash_password`), y el hash del admin quedó en el historial público de git
-en el commit `08cfeca`. Cambiarlo invalida las contraseñas existentes, así que
-está sin hacer a la espera de decidir la migración.
+- **Las contraseñas van con `scrypt`** (`auth.scrypt_n`, formato
+  `scrypt$n$r$p$hex`), no con el SHA-256 simple de antes. `_verify_password()`
+  acepta los dos formatos y, al entrar bien con uno antiguo, `login()` lo
+  rehace solo: nadie tiene que reiniciar su clave. Las comparaciones usan
+  `hmac.compare_digest`. Por encima de `n = 16384` OpenSSL rechaza el cálculo
+  con su límite de memoria por defecto, así que no lo subas sin probarlo en
+  la máquina real.
+- **`uses_legacy_default_password()` cachea su resultado** por (hash, sal).
+  `streamlit_app.py` la llama en cada repintado y con scrypt eso son ~40 ms
+  por clic. La caché se invalida sola al cambiar la contraseña.
+
+Pendiente y conocido: el hash del admin quedó en el historial público de git
+en el commit `08cfeca`. Es del esquema antiguo, así que esa contraseña hay que
+darla por quemada aunque ahora el esquema sea otro.
 
 ### El paciente en curso
 

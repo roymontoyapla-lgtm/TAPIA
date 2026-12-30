@@ -13,6 +13,7 @@ Las contrasenas se almacenan como hash SHA-256 + salt.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import logging
 import os
 import secrets
@@ -145,6 +146,14 @@ def _ensure_default_admin() -> None:
         )
 
 
+# Resultado de la ultima comprobacion, por (hash, sal). La interfaz llama a
+# uses_legacy_default_password() en CADA repintado, y con scrypt cada
+# comprobacion cuesta decenas de milisegundos: sin esto, cada clic de la
+# aplicacion se volvia perceptiblemente mas lento. Al cambiar la contrasena
+# cambia el hash, falla la cache y se recalcula sola.
+_cache_clave_defecto: Dict[tuple, bool] = {}
+
+
 def uses_legacy_default_password(username: str = "admin") -> bool:
     """
     Indica si ese usuario conserva la clave por defecto antigua, para poder
@@ -156,7 +165,16 @@ def uses_legacy_default_password(username: str = "admin") -> bool:
         ).fetchone()
     if not fila:
         return False
-    return _verify_password(LEGACY_DEFAULT_PASSWORD, fila["salt"], fila["password_hash"])
+
+    clave = (username, fila["password_hash"], fila["salt"])
+    if clave in _cache_clave_defecto:
+        return _cache_clave_defecto[clave]
+
+    resultado = _verify_password(
+        LEGACY_DEFAULT_PASSWORD, fila["salt"], fila["password_hash"])
+    _cache_clave_defecto.clear()          # solo interesa el estado actual
+    _cache_clave_defecto[clave] = resultado
+    return resultado
 
 
 def _create_user_internal(
@@ -182,13 +200,84 @@ def _create_user_internal(
 # Hashing
 # ---------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------
+# Contrasenas
+#
+# Antes era un SHA-256 simple: 1,5 millones de intentos por segundo en un
+# nucleo, y muchos mas en GPU. scrypt es lento Y necesita memoria, que es lo
+# que quita la ventaja a las tarjetas graficas.
+#
+# r y p se quedan fijos en los valores estandar. El unico parametro que se
+# toca es n, y tiene tope: con n > 2^14 (16 MB) OpenSSL rechaza el calculo
+# por su limite de memoria por defecto, salvo que se le pase maxmem, que no
+# es portable. Si algun dia se sube, hay que probarlo en la maquina real.
+# ---------------------------------------------------------------------------
+
+_SCRYPT_R = 8
+_SCRYPT_P = 1
+_PREFIJO  = "scrypt"
+
+
+def _scrypt_n() -> int:
+    try:
+        from ..core.config import cfg
+        return int(cfg.auth.scrypt_n)
+    except Exception:
+        return 16384
+
+
 def _hash_password(password: str, salt: str) -> str:
-    combined = f"{salt}{password}{salt}"
-    return hashlib.sha256(combined.encode("utf-8")).hexdigest()
+    """Hash nuevo. Formato: scrypt$n$r$p$<hex>, para poder cambiar n sin romper."""
+    n = _scrypt_n()
+    bruto = hashlib.scrypt(
+        password.encode("utf-8"), salt=salt.encode("utf-8"),
+        n=n, r=_SCRYPT_R, p=_SCRYPT_P, dklen=32,
+    )
+    return f"{_PREFIJO}${n}${_SCRYPT_R}${_SCRYPT_P}${bruto.hex()}"
+
+
+def _hash_legacy(password: str, salt: str) -> str:
+    """El esquema antiguo. Solo para verificar lo que ya estaba guardado."""
+    return hashlib.sha256(f"{salt}{password}{salt}".encode("utf-8")).hexdigest()
+
+
+def is_legacy_hash(stored_hash: str) -> bool:
+    """True si la fila viene del esquema antiguo y conviene rehacerla."""
+    return not str(stored_hash).startswith(f"{_PREFIJO}$")
 
 
 def _verify_password(password: str, salt: str, stored_hash: str) -> bool:
-    return _hash_password(password, salt) == stored_hash
+    """
+    Verifica contra cualquiera de los dos formatos. La comparacion es de
+    tiempo constante: con == se podia deducir el hash byte a byte.
+    """
+    stored_hash = str(stored_hash)
+    if is_legacy_hash(stored_hash):
+        return hmac.compare_digest(_hash_legacy(password, salt), stored_hash)
+
+    try:
+        _, n, r, pe, _hex = stored_hash.split("$", 4)
+        calculado = hashlib.scrypt(
+            password.encode("utf-8"), salt=salt.encode("utf-8"),
+            n=int(n), r=int(r), p=int(pe), dklen=32,
+        ).hex()
+    except (ValueError, TypeError):
+        return False
+    return hmac.compare_digest(calculado, _hex)
+
+
+def _rehash(conn, user_id: int, password: str) -> None:
+    """
+    Pasa una fila del esquema antiguo al nuevo, aprovechando que en el login
+    tenemos la contrasena en claro. Nadie nota nada y no hay que reiniciar
+    ninguna clave.
+    """
+    nuevo_salt = secrets.token_hex(32)
+    conn.execute(
+        "UPDATE users SET password_hash = ?, salt = ? WHERE id = ?",
+        (_hash_password(password, nuevo_salt), nuevo_salt, user_id),
+    )
+    logger.info("Contrasena del usuario %s rehecha con scrypt.", user_id)
 
 
 # ---------------------------------------------------------------------------
@@ -302,6 +391,9 @@ def login(username: str, password: str) -> Optional[Dict[str, Any]]:
             return None
 
         # Login correcto
+        if is_legacy_hash(row["password_hash"]):
+            _rehash(conn, row["id"], password)
+
         conn.execute(
             "UPDATE users SET last_login = ? WHERE id = ?",
             (now, row["id"]),
